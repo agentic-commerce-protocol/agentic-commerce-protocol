@@ -975,23 +975,28 @@
     "type": "order_create",
     "data": {
       "type": "order",
+      "id": "ord_abc123",
       "checkout_session_id": "checkout_session_123",
-      "permalink_url": "https://www.testshop.com/orders/checkout_session_123",
-      "status": "created",
-      "refunds": []
+      "permalink_url": "https://www.testshop.com/orders/ord_abc123",
+      "status": "created"
     }
   },
   "webhook_order_update_event": {
     "type": "order_update",
     "data": {
       "type": "order",
+      "id": "ord_abc123",
       "checkout_session_id": "checkout_session_123",
-      "permalink_url": "https://www.testshop.com/orders/checkout_session_123",
+      "permalink_url": "https://www.testshop.com/orders/ord_abc123",
       "status": "shipped",
-      "refunds": [
+      "adjustments": [
         {
-          "type": "original_payment",
-          "amount": 100
+          "id": "adj_123",
+          "type": "refund",
+          "occurred_at": "2025-10-11T09:30:00Z",
+          "status": "completed",
+          "amount": 100,
+          "currency": "usd"
         }
       ]
     }
