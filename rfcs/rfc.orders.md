@@ -484,7 +484,7 @@ supported mechanism for representing refunds, credits, returns, disputes, and
 other post-order changes in webhook payloads.
 
 Existing integrations that previously used `refunds[]` MUST migrate to
-`adjustments[]` with `type: "refund"` or `type: "store_credit"` as appropriate.
+`adjustments[]` with `type: "refund"` or `type: "credit"` as appropriate.
 
 ---
 
