@@ -47,9 +47,10 @@
         "quantity": 1,
         "unit_amount": 199900,
         "totals": [
-          {"type": "subtotal", "display_text": "Subtotal", "amount": 199900},
-          {"type": "items_discount", "display_text": "Discount", "amount": 40280},
-          {"type": "total", "display_text": "Total", "amount": 159620}
+          {"type": "items_base_amount", "display_text": "Items", "amount": 199900},
+          {"type": "items_discount", "display_text": "Discount", "amount": 39980},
+          {"type": "subtotal", "display_text": "Subtotal", "amount": 159920},
+          {"type": "total", "display_text": "Total", "amount": 159920}
         ]
       },
       {
@@ -59,9 +60,10 @@
         "quantity": 1,
         "unit_amount": 9900,
         "totals": [
-          {"type": "subtotal", "display_text": "Subtotal", "amount": 9900},
-          {"type": "items_discount", "display_text": "Discount", "amount": 2220},
-          {"type": "total", "display_text": "Total", "amount": 7680}
+          {"type": "items_base_amount", "display_text": "Items", "amount": 9900},
+          {"type": "items_discount", "display_text": "Discount", "amount": 1980},
+          {"type": "subtotal", "display_text": "Subtotal", "amount": 7920},
+          {"type": "total", "display_text": "Total", "amount": 7920}
         ]
       }
     ],
@@ -114,8 +116,8 @@
     "totals": [
       {"type": "items_base_amount", "display_text": "Items", "amount": 209800},
       {"type": "items_discount", "display_text": "Summer Sale (20% off)", "amount": 41960},
-      {"type": "items_discount", "display_text": "Loyalty Reward ($5)", "amount": 500},
-      {"type": "subtotal", "display_text": "Subtotal", "amount": 167340},
+      {"type": "subtotal", "display_text": "Subtotal", "amount": 167840},
+      {"type": "discount", "display_text": "Loyalty Reward ($5)", "amount": 500},
       {"type": "fulfillment", "display_text": "Shipping", "amount": 1999},
       {"type": "tax", "display_text": "Tax", "amount": 13470},
       {"type": "total", "display_text": "Total", "amount": 182809}

@@ -26,6 +26,20 @@ Complex example showing multiple discounts stacked together with:
 - Different allocation methods (`each` vs `across`)
 - `each` discounts include allocations; `across` discounts apply to order total
 
+In this example, `items_base_amount` is the amount before item discounts and
+`subtotal` is the amount after item discounts, at both line and checkout level.
+The SUMMER20 allocations (39980 and 1980) are the line-level `items_discount`
+amounts. Their subtotals (159920 and 7920) add up to the checkout subtotal of
+167840, all in minor currency units.
+
+LOYALTY5 has no item allocations, so it appears only as an order-level `discount`
+of 500, following [RFC Section 8](../../rfcs/rfc.discount_extension.md#8-impact-on-line-items-and-totals).
+The payable total is `167840 - 500 + 1999 + 13470 = 182809` (subtotal minus the
+order discount, plus shipping and tax).
+
+Run `pnpm run test:examples` to check the stacked example's allocations and
+arithmetic. These checks also run as part of `pnpm run validate:all` in CI.
+
 ## Key Concepts
 
 ### Request Format
