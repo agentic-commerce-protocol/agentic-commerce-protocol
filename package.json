@@ -2,6 +2,7 @@
   "name": "@agentic-commerce-protocol/specification",
   "version": "0.1.0",
   "scripts": {
+    "test:examples": "node --test scripts/tests/*.test.js",
     "compile:schema": "ajv compile --spec=draft2020 -c ajv-formats -s 'spec/unreleased/json-schema/*.json'",
     "validate:json-schema": "ajv compile --spec=draft2020 -c ajv-formats -s 'spec/**/json-schema/*.json'",
     "validate:openapi": "echo 'OpenAPI validation requires additional tooling - see scripts/validate-consistency.js'",
@@ -10,7 +11,7 @@
     "validate:prohibited-schemas": "node scripts/validate-consistency.js",
     "validate:field-types": "node scripts/validate-consistency.js",
     "report:consistency": "node scripts/validate-consistency.js",
-    "validate:all": "node scripts/validate-consistency.js"
+    "validate:all": "node --test scripts/tests/*.test.js && node scripts/validate-consistency.js"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
