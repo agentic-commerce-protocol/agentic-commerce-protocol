@@ -193,20 +193,17 @@ requests that fail at the JSON-RPC level before reaching ACP business logic
 
 ### Idempotency Errors
 
-Idempotency errors use `data.type` `invalid_request` with one of the `data.code`
-values below, the same codes as the REST binding (SEP #120). REST carries the
-retry decision in the HTTP status. Over MCP every ACP error is `-32000`, so
-clients **MUST** decide whether to retry from `data.code`.
+Idempotency errors use `data.type` `invalid_request`. MCP clients **MUST** use
+`data.code` to distinguish the recovery actions defined by SEP #120.
 
-| `data.code`                | REST status | Retry                                                    |
-| :------------------------- | :---------- | :------------------------------------------------------- |
-| `idempotency_key_required` | 400         | Yes, after adding `meta.idempotency_key`                 |
-| `idempotency_conflict`     | 422         | No. The key was already used with a different request    |
-| `idempotency_in_flight`    | 409         | Yes, with the same key, after a delay                    |
+| `data.code`                | REST status | Recovery                                                                  |
+| :------------------------- | :---------- | :------------------------------------------------------------------------ |
+| `idempotency_key_required` | 400         | Add the required key before retrying                                      |
+| `idempotency_conflict`     | 422         | Stop retrying the conflicting request                                     |
+| `idempotency_in_flight`    | 409         | Wait before retrying with the same key and an equivalent request payload  |
 
-The `Error` object in `data` has no field for the REST `Retry-After` value, so an
-MCP client chooses its own delay before resending a request that returned
-`idempotency_in_flight`.
+The current `Error` schema does not carry the REST `Retry-After` value. MCP
+clients therefore determine the retry delay locally.
 
 ### Authentication and Authorization Errors
 
