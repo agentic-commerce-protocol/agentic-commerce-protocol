@@ -187,10 +187,26 @@ requests that fail at the JSON-RPC level before reaching ACP business logic
 
 | `data.type`              | Meaning                                           |
 | :----------------------- | :------------------------------------------------ |
-| `invalid_request`        | Malformed request, missing required fields         |
-| `request_not_idempotent` | Idempotency violation                              |
+| `invalid_request`        | Malformed request, missing required fields, idempotency errors |
 | `processing_error`       | Unexpected server-side failure                     |
 | `service_unavailable`    | Temporary unavailability                           |
+
+### Idempotency Errors
+
+Idempotency errors use `data.type` `invalid_request` with one of the `data.code`
+values below, the same codes as the REST binding (SEP #120). REST carries the
+retry decision in the HTTP status. Over MCP every ACP error is `-32000`, so
+clients **MUST** decide whether to retry from `data.code`.
+
+| `data.code`                | REST status | Retry                                                    |
+| :------------------------- | :---------- | :------------------------------------------------------- |
+| `idempotency_key_required` | 400         | Yes, after adding `meta.idempotency_key`                 |
+| `idempotency_conflict`     | 422         | No. The key was already used with a different request    |
+| `idempotency_in_flight`    | 409         | Yes, with the same key, after a delay                    |
+
+The `Error` object in `data` has no field for the REST `Retry-After` value, so an
+MCP client chooses its own delay before resending a request that returned
+`idempotency_in_flight`.
 
 ### Authentication and Authorization Errors
 
