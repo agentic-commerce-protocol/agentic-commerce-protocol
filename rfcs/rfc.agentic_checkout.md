@@ -163,6 +163,36 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 - Server MUST return a 4XX error.
 - Server MUST set type to `invalid_request`, code to `requires_3ds`, and param to `$.authentication_result`.
 
+#### 4.4.1 Completion against the approved session
+
+`complete` charges the session as it is when the call arrives. This section lets the request carry the state the buyer approved, so the seller can refuse a completion that no longer matches it. Sellers advertise support with `capabilities.session_revision: true`; agents **MUST NOT** rely on the checks below unless the seller advertises it. See SEP #325.
+
+**Session revision**
+
+- A seller that advertises `session_revision` **MUST** include `revision`, an opaque string, in every checkout session response (create, update, retrieve, complete).
+- The seller **MUST** change `revision` whenever any buyer-visible part of the session changes. That includes `line_items`, `totals`, the selected fulfillment option and its totals, `currency` and `fulfillment_details` that affect totals, and also changes that move no amount: `line_items[].disclosures`, `marketplace_seller_details`, the selected option's delivery window (`earliest_delivery_time`, `latest_delivery_time`), `links[]` shown to the buyer such as `return_policy`, and the language the terms are shown in. This list is a floor; the rule is any buyer-visible change. The seller **MAY** change it for other changes.
+- Agents **MUST** treat `revision` as opaque and **MUST NOT** construct one.
+
+**Expected revision**
+
+- Agents **SHOULD** send `expected_revision` set to the `revision` of the session state the buyer approved.
+- When `expected_revision` is present, the seller **MUST NOT** charge or create an order unless the session's current `revision` equals it after applying every update carried in the same request (for example `fulfillment_details`). Otherwise it **MUST** respond `409` with `type: "invalid_request"`, `code: "session_changed"`, `param: "$.expected_revision"`, and **SHOULD** include the current session in `session` so the agent can show it to the buyer again.
+- When the change moves no amount, the returned session's `messages` **SHOULD** include one with `resolution: "requires_buyer_review"` and `param` pointing at the changed field.
+- The `409` body **MAY** include `changes`, an array of `{field, from, to, reason}` with amounts in integer minor units, written by the seller to say why the total moved. It is informative only: the agent **MUST NOT** use it to compute or approve an amount.
+
+**Approved purchase**
+
+- `approved_purchase` carries `amount` and `currency` (the total the buyer will be charged, including line items, fulfillment, tax and fees; a partial amount is not allowed) and `line_items_hash`: lowercase hex SHA-256 over the UTF-8 JSON array `[[id, quantity, total], ...]` of the approved line items, in the order shown to the buyer, with no insignificant whitespace.
+- The seller **MUST** recompute the same digest from the session it is about to charge (after applying every update in the same request) and **MUST** refuse unless it matches, with `409`, `code: "purchase_changed"`, `param: "$.approved_purchase"`.
+- The digest binds the amount, the currency and `[id, quantity, total]` per line item, and nothing else. A match is not evidence that any other term is unchanged; that is what `expected_revision` is for.
+- Where the buyer's consent is captured outside the agent (a mandate amount, a human confirmation step), the agent **MUST** populate `approved_purchase` from that consent, not from a total it computed itself.
+
+**Both checks**
+
+- The seller checks `expected_revision` first, then `approved_purchase`. When both fail, the response is `409 session_changed`.
+- A `409 session_changed` or `409 purchase_changed` **MUST NOT** charge, and **MUST NOT** consume or extend the delegated token: a re-approval runs on the original token's `expires_at`, and past it a new token has to be issued.
+- Retries, recorded outcomes and retention of the approved snapshot are in §6.9.
+
 ### 4.5 Cancel Session
 
 `POST /checkout_sessions/{checkout_session_id}/cancel` → **200 OK** when canceled, **405** if already `completed` or `canceled`.
@@ -278,6 +308,8 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
 | Same key, different body | 422 | `idempotency_conflict` | **No** (permanent) |
 | Same key, original request still in flight | 409 | `idempotency_in_flight` | Yes (honor `Retry-After`) |
 
+Completion against the approved session (§4.4.1) adds two `409` codes on `complete` that are not idempotency errors: `session_changed` and `purchase_changed`. They are not retryable with the same body; the buyer approves the current session again.
+
 - **422 — payload mismatch** example:
   ```json
   {
@@ -316,6 +348,18 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
 - **Atomic transaction boundaries:** The idempotency key record and the business operation **SHOULD** be committed in the **same ACID transaction** to prevent ghost keys (key stored, operation failed) or lost keys (operation succeeded, key not stored).
 - **Recovery points:** When an operation triggers foreign state mutations (e.g., PSP authorization), servers **SHOULD** implement recovery-point semantics — record intermediate state so that retries can resume rather than restart.
 - **SDK serialization:** Because `null` and absent are semantically distinct (§6.2), SDK authors **SHOULD** ensure their serializers preserve the distinction. Clients **MUST** only include `null` when they intend to clear a field, and **MUST** omit the key when they intend to leave the field unchanged.
+
+### 6.9 Completion with an approved purchase
+
+Applies when the request carries `expected_revision` or `approved_purchase` (§4.4.1).
+
+- Both fields are part of the request body for §6.2. The same key with a different `approved_purchase` **MUST** be rejected as `422 idempotency_conflict`.
+- Once a completion has committed, a retry with the same key and body **MUST** return the recorded outcome (the order, or a recorded `409 purchase_changed`) without running the checks again and without charging again. The checks run once, at commit.
+- The seller **MUST** store, with that recorded outcome, the `approved_purchase` digest it checked, and compare a retry's `approved_purchase` with the stored digest, not with the current session.
+- The delegated token's `expires_at` is evaluated at commit: a recorded outcome is returned even if the token has expired since. `expires_at` is compared, as issued, with the clock of the party that commits the charge (the PSP, for the delegated token). Checks by anyone else on their own clock are advisory: they may hold a request back, but **MUST NOT** record or report it as the token having expired.
+- Retention: the seller retains the approved snapshot in recomputable form for at least the longest of the rail's full dispute lifecycle (response stages included) and any statutory claim period that applies to the buyer. The snapshot comes with a commitment to its digest made at approval time and held by the buyer/agent side, or appended at approval to an append-only log whose inclusion proof travels with the record. It contains a reference to the buyer's consent (an id or a hash, not the raw artifact), the revision the buyer approved, and the disclosures and policy text as shown, in the language shown, or their digest with the original bytes retrievable.
+- A check against the snapshot has three outcomes: matched, mismatched, and could not be checked. A missing record or input is the third, never a pass.
+- Conformance cases: `examples/unreleased/conformance.approved_completion.json`.
 
 ---
 
@@ -783,11 +827,13 @@ If a client calls `POST /checkout_sessions/{id}/complete` while `session.status 
 - [ ] Uses `fulfillment_details` with nested structure (not flat `fulfillment_address`)
 - [ ] Uses `selected_fulfillment_options[]` array (not singular `fulfillment_option_id`)
 - [ ] Makes `subtotal` and `tax` optional in `FulfillmentOption` schemas
+- [ ] If advertising `session_revision`: returns `revision` on every session, enforces `expected_revision` and `approved_purchase` on complete per §4.4.1 and §6.9
 
 ---
 
 ## 11. Change Log
 
+- **Unreleased**: Added completion against the approved session (§4.4.1, §6.9): `revision` on sessions, `expected_revision` and `approved_purchase` on complete, `409 session_changed` / `purchase_changed`, the `session_revision` capability, and conformance cases. See SEP #325.
 - **Unreleased**: Rewrote §6 (Idempotency, Retries & Concurrency) with full normative rules: mandatory `Idempotency-Key` on all POST requests, request equivalence semantics, replay behavior with `Idempotent-Replayed` header, IETF-aligned error codes (`idempotency_key_required`, `idempotency_conflict`, `idempotency_in_flight`), 5xx caching prohibition, 24-hour key retention, and extension field participation. Removed `request_not_idempotent` from `Error.type` enum. See SEP #120.
 - **2026-02-04**: Added optional `resolution` field to Message schemas (info, warning, error) to indicate who resolves the message (`recoverable`, `requires_buyer_input`, `requires_buyer_review`). This enables agents to programmatically determine appropriate error handling strategies.
 - **2026-01-12**: Breaking changes for v2:
