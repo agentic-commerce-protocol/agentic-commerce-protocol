@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Every case uses one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input.",
   "line_items_hash_input": [
     [
       "cap",
@@ -136,7 +136,7 @@
       "expect": {
         "status": 200,
         "psp_called": true,
-        "charged": 3690
+        "charged_total": 3690
       }
     },
     {
@@ -208,7 +208,8 @@
           "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         },
-        "committed": false
+        "committed": false,
+        "result": "5xx"
       },
       "update": {
         "tax": 276,
@@ -547,6 +548,271 @@
         "message_resolution": "requires_buyer_review",
         "message_param": "$.locale",
         "note": "same terms served in another language at the same total"
+      }
+    },
+    {
+      "id": "5c-same-total-return-policy",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "links": [
+          {
+            "type": "return_policy",
+            "url": "https://shop.example/returns-30"
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "links": [
+          {
+            "type": "return_policy",
+            "url": "https://shop.example/returns-final-sale"
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.links[0]",
+        "note": "a different return policy at the same total"
+      }
+    },
+    {
+      "id": "5d-same-total-delivery-window",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_options": [
+          {
+            "earliest_delivery_time": "2026-12-20T00:00:00Z",
+            "latest_delivery_time": "2026-12-22T00:00:00Z"
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "fulfillment_options": [
+          {
+            "earliest_delivery_time": "2027-01-05T00:00:00Z",
+            "latest_delivery_time": "2027-01-09T00:00:00Z"
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.fulfillment_options[0].latest_delivery_time",
+        "note": "a later delivery window at the same total"
+      }
+    },
+    {
+      "id": "5e-same-total-marketplace-seller",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "marketplace_seller_details": {
+          "name": "Shop A"
+        }
+      },
+      "approved": "rev_1",
+      "update": {
+        "marketplace_seller_details": {
+          "name": "Shop B"
+        },
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.line_items[0].marketplace_seller_details",
+        "note": "another marketplace seller at the same total"
+      }
+    },
+    {
+      "id": "5f-same-total-without-expected-revision",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "disclosures": [
+          "Returns within 30 days"
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "disclosures": [
+          "Final sale, no returns"
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "note": "5a without expected_revision: the digest binds money only and still matches, so nothing in this SEP refuses it"
+      }
+    },
+    {
+      "id": "6a-two-items-jcs-hash",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "li_café/1",
+            1,
+            3000
+          ],
+          [
+            "li_2",
+            2,
+            500
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3990
+      },
+      "line_items_hash_input": [
+        [
+          "li_café/1",
+          1,
+          3000
+        ],
+        [
+          "li_2",
+          2,
+          500
+        ]
+      ],
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3990,
+          "currency": "usd",
+          "line_items_hash": "786e4006c1b8b8d3f66914975e37286d698de73566fde5a5d798008300a2be8a"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3990,
+        "note": "JCS writes é and / as they are; the hash is over those UTF-8 bytes, in line_items array order"
+      }
+    },
+    {
+      "id": "6b-two-items-escaped-hash",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "li_café/1",
+            1,
+            3000
+          ],
+          [
+            "li_2",
+            2,
+            500
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3990
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3990,
+          "currency": "usd",
+          "line_items_hash": "73f38c0ee400682513e79d4d9263289ded3b9f6b938b435425a808a9da1ad729"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "same items hashed with \\u00e9 escaped (a JSON encoder's ASCII default) is a different digest, so it is refused"
       }
     }
   ]

@@ -3795,7 +3795,7 @@
         "line_items_hash": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
-          "description": "Lowercase hex SHA-256 over the UTF-8 JSON array [[id, quantity, total], ...] of the approved line_items, in the order shown to the buyer, with no insignificant whitespace. total is the amount of the line item's totals entry with type total (line_items[].totals[type=total].amount), in integer minor units; not subtotal."
+          "description": "Lowercase hex SHA-256 over the UTF-8 bytes of the JSON array [[id, quantity, total], ...] serialized with RFC 8785 (JCS), one entry per element of line_items, in line_items array order. id is line_items[].id, not item.id. total is the amount of the line item's totals entry with type total (line_items[].totals[type=total].amount), in integer minor units; not subtotal."
         }
       },
       "required": [
@@ -3906,6 +3906,11 @@
     },
     "IdempotencyInFlightError": {
       "description": "409 idempotency_in_flight: an Error whose code is idempotency_in_flight. Sent with a Retry-After header.",
+      "type": "object",
+      "properties": {
+        "code": { "const": "idempotency_in_flight" }
+      },
+      "required": ["code"],
       "allOf": [
         { "$ref": "#/$defs/Error" },
         {
@@ -3922,6 +3927,19 @@
         "type": "invalid_request",
         "code": "idempotency_in_flight",
         "message": "A request with this Idempotency-Key is currently being processed"
+      }
+    },
+    "CompleteConflictError": {
+      "description": "Body of a 409 from complete. code idempotency_in_flight: IdempotencyInFlightError, retry later with the same key. code session_changed or purchase_changed: ApprovalConflictError, show the session to the buyer again and send the re-approved complete with a new Idempotency-Key. The MCP binding's error data for complete is validated against this.",
+      "oneOf": [
+        { "$ref": "#/$defs/IdempotencyInFlightError" },
+        { "$ref": "#/$defs/ApprovalConflictError" }
+      ],
+      "example": {
+        "type": "invalid_request",
+        "code": "session_changed",
+        "message": "The session changed after the buyer approved it",
+        "param": "$.expected_revision"
       }
     },
     "CancelSessionRequest": {
