@@ -45,15 +45,17 @@ paths:
               minimal:
                 summary: Single item; no fulfillment details
                 value:
-                  items:
+                  line_items:
                     - id: item_123
-                      quantity: 1
+                  currency: usd
+                  capabilities: {}
               with_address:
                 summary: Single item with shipping address
                 value:
-                  items:
+                  line_items:
                     - id: item_456
-                      quantity: 1
+                  currency: usd
+                  capabilities: {}
                   fulfillment_details:
                     name: test
                     phone_number: "15551234567"
