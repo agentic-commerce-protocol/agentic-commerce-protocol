@@ -7,9 +7,11 @@ Corrected all four inline OpenAPI examples for `POST /checkout_sessions` in the 
 - `with_address` example: replaced `items` with `line_items`, dropped `quantity`, and added the required `currency` and `capabilities` fields
 - `with_first_touch_attribution` example: replaced `items` with `line_items`, dropped `quantity`, and added the required `currency` and `capabilities` fields
 - `CheckoutSessionCreateRequest` schema's own inline `example`: replaced `items`/`product_id`/`quantity` with `line_items` using the actual `Item` schema shape
+- Unreleased spec: applied the same correction to the `minimal` and `with_address` examples, which had the same problem against the unreleased `CheckoutSessionCreateRequest`
 
 ### Files Updated
 - `spec/2026-04-17/openapi/openapi.agentic_checkout.yaml`
+- `spec/unreleased/openapi/openapi.agentic_checkout.yaml`
 
 ### Reference
 - Issue: #278
