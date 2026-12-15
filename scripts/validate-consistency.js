@@ -13,7 +13,7 @@
  * 7. All data models in unreleased JSON schemas have at least one example
  * 8. All fields in unreleased OpenAPI schemas have descriptions
  * 9. All schemas in unreleased OpenAPI specs have at least one example
- * 10. MCP tools that change state require meta.idempotency_key (unreleased)
+ * 11. MCP tools that change state require meta.idempotency_key (unreleased)
  */
 
 const fs = require('fs');
@@ -642,9 +642,10 @@ function validateExamples() {
 }
 
 // 11. MCP binding: tools that change state require meta.idempotency_key
-// The REST binding requires an Idempotency-Key header on every POST. The MCP
-// binding maps that header to meta.idempotency_key, so the four tools that map
-// to a POST must require it and the tool that maps to a GET must not.
+// The REST binding requires an Idempotency-Key header (1 to 255 characters) on
+// every POST. The MCP binding maps that header to meta.idempotency_key, so the
+// four tools that map to a POST must require it within those limits, and the
+// tool that maps to a GET must keep it optional.
 function validateMcpIdempotencyKey() {
   console.log('\n🔁 Validating Idempotency-Key requirement in the MCP binding...');
 
@@ -661,6 +662,11 @@ function validateMcpIdempotencyKey() {
   const examplesPath = path.join(__dirname, '..', 'examples', version, `examples.mcp.${spec}.json`);
 
   if (!fs.existsSync(specPath)) {
+    error(`MCP OpenRPC spec not found: ${specPath}`, { version, spec });
+    return;
+  }
+  if (!fs.existsSync(examplesPath)) {
+    error(`MCP examples not found: ${examplesPath}`, { version, spec });
     return;
   }
 
@@ -681,8 +687,21 @@ function validateMcpIdempotencyKey() {
       metaValidators[method.name] = ajv.compile({ $ref: `openrpc.json${metaParam.schema.$ref}` });
     });
 
-    const withoutKey = { api_version: '2026-01-30' };
-    const withKey = { api_version: '2026-01-30', idempotency_key: 'idem_test' };
+    const base = { api_version: '2026-01-30' };
+    const withKey = value => Object.assign({}, base, { idempotency_key: value });
+    // Each case: label, meta value, whether a mutating tool must accept it.
+    const mutationCases = [
+      ['null meta', null, false],
+      ['string meta', 'meta', false],
+      ['meta without api_version', { idempotency_key: 'k' }, false],
+      ['meta without idempotency_key', base, false],
+      ['null idempotency_key', withKey(null), false],
+      ['non-string idempotency_key', withKey(12345), false],
+      ['empty idempotency_key', withKey(''), false],
+      ['1-character idempotency_key', withKey('k'), true],
+      ['255-character idempotency_key', withKey('k'.repeat(255)), true],
+      ['256-character idempotency_key', withKey('k'.repeat(256)), false]
+    ];
     let failed = false;
 
     MUTATING_TOOLS.forEach(tool => {
@@ -697,38 +716,55 @@ function validateMcpIdempotencyKey() {
         error(`MCP tool ${tool} does not require the meta parameter, so idempotency_key can be omitted`, { version, spec, tool });
         failed = true;
       }
-      if (validate(withoutKey)) {
-        error(`MCP tool ${tool} accepts meta without idempotency_key, but it maps to a POST that requires Idempotency-Key`, { version, spec, tool });
-        failed = true;
-      }
-      if (!validate(withKey)) {
-        error(`MCP tool ${tool} rejects meta that carries idempotency_key`, { version, spec, tool });
-        failed = true;
-      }
+      mutationCases.forEach(([label, meta, mustAccept]) => {
+        if (validate(meta) !== mustAccept) {
+          error(`MCP tool ${tool} ${mustAccept ? 'rejects' : 'accepts'} ${label}, but it maps to a POST whose Idempotency-Key is required and 1 to 255 characters`, { version, spec, tool });
+          failed = true;
+        }
+      });
     });
 
     READ_TOOLS.forEach(tool => {
       const validate = metaValidators[tool];
-      if (validate && !validate(withoutKey)) {
+      if (!validate) {
+        error(`MCP tool ${tool} has no meta parameter schema`, { version, spec, tool });
+        failed = true;
+        return;
+      }
+      if (!validate(base)) {
         error(`MCP tool ${tool} requires idempotency_key, but it maps to a GET`, { version, spec, tool });
         failed = true;
       }
     });
 
-    if (fs.existsSync(examplesPath)) {
-      const examples = JSON.parse(fs.readFileSync(examplesPath, 'utf8'));
-      Object.keys(examples).forEach(exampleName => {
-        const params = examples[exampleName] && examples[exampleName].params;
-        if (!params || !params.name || !params.arguments) {
-          return;
-        }
-        const validate = metaValidators[params.name];
-        if (validate && !validate(params.arguments.meta)) {
-          error(`MCP example ${exampleName} does not satisfy the meta schema of ${params.name}`, { version, spec, example: exampleName });
-          failed = true;
-        }
+    const examples = JSON.parse(fs.readFileSync(examplesPath, 'utf8'));
+    // Every tool needs at least one request example, so deleting one cannot skip this check.
+    MUTATING_TOOLS.concat(READ_TOOLS).forEach(tool => {
+      const hasExample = Object.keys(examples).some(name => {
+        const params = examples[name] && examples[name].params;
+        return params && params.name === tool && params.arguments && params.arguments.meta;
       });
-    }
+      if (!hasExample) {
+        error(`MCP tool ${tool} has no request example with arguments.meta`, { version, spec, tool });
+        failed = true;
+      }
+    });
+    Object.keys(examples).forEach(exampleName => {
+      const params = examples[exampleName] && examples[exampleName].params;
+      if (!params || !params.name || !params.arguments) {
+        return;
+      }
+      const validate = metaValidators[params.name];
+      if (!validate) {
+        error(`MCP example ${exampleName} calls ${params.name}, which has no meta parameter schema`, { version, spec, example: exampleName });
+        failed = true;
+        return;
+      }
+      if (!validate(params.arguments.meta)) {
+        error(`MCP example ${exampleName} does not satisfy the meta schema of ${params.name}`, { version, spec, example: exampleName });
+        failed = true;
+      }
+    });
 
     if (!failed) {
       success(`MCP tools that change state require idempotency_key in ${version}/${spec}`);

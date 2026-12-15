@@ -58,11 +58,18 @@
         }
       },
       "mutation_meta": {
-        "description": "Protocol metadata for tools that change state (create, update, complete, cancel). Same as meta, with idempotency_key required, matching the REST rule that every POST carries an Idempotency-Key header.",
+        "description": "Protocol metadata for tools that change state (create, update, complete, cancel). Same as meta, with idempotency_key required and limited to 1 to 255 characters, matching the REST Idempotency-Key header on every POST.",
         "allOf": [
           { "$ref": "#/components/schemas/meta" }
         ],
-        "required": ["idempotency_key"]
+        "required": ["idempotency_key"],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
       }
     }
   },
