@@ -3481,19 +3481,23 @@ components:
         currency: usd
         line_items_hash: 551609de4eff11865e18ed1794514b6227e1085d274af1f226ef12fc29e61400
     SessionChange:
-      description: 'One change the seller reports in a 409 session_changed, to say why the total moved. Informative only: the agent MUST NOT use it to compute or approve an amount.'
+      description: 'One change the seller reports in a 409 session_changed, to say what moved. For an amount, from and to are integer minor units; for a change that moves no amount (disclosures, policy text, delivery window, seller), they are the text as shown to the buyer. Informative only: the agent MUST NOT use it to compute or approve an amount.'
       type: object
       additionalProperties: false
       properties:
         field:
           type: string
-          description: What moved, for example fulfillment, tax or a line item id.
+          description: What moved, for example fulfillment, tax, a line item id, or the RFC 9535 JSONPath of a field that moves no amount.
         from:
-          type: integer
-          description: Previous amount, in integer minor units.
+          type:
+          - integer
+          - string
+          description: Previous value, an amount in integer minor units, or the text shown to the buyer for a change that moves no amount.
         to:
-          type: integer
-          description: Current amount, in integer minor units.
+          type:
+          - integer
+          - string
+          description: Current value, an amount in integer minor units, or the text shown to the buyer for a change that moves no amount.
         reason:
           type: string
           description: Short seller-written reason, suitable to show the buyer.

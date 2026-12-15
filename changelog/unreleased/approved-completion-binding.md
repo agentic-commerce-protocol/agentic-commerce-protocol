@@ -7,7 +7,7 @@
 - **CheckoutSessionBase**: added optional `revision`, an opaque string that changes on any buyer-visible change
 - **CheckoutSessionCompleteRequest**: added optional `expected_revision` and `approved_purchase`
 - **ApprovedPurchase**: new; `amount`, `currency` (lowercase, `^[a-z]{3}$`), `line_items_hash` over `[line_items[].id, quantity, line_items[].totals[type=total].amount]`, serialized with RFC 8785 (JCS), in `line_items` array order
-- **ApprovalConflictError** and **SessionChange**: new; the 409 body for `session_changed` and `purchase_changed`, with `param` required and tied to `code`
+- **ApprovalConflictError** and **SessionChange**: new; the 409 body for `session_changed` and `purchase_changed`, with `param` required and tied to `code`; `SessionChange.from`/`to` take an amount or, for a change that moves no amount, the text shown
 - **IdempotencyInFlightError**: new; `Error` narrowed to `idempotency_in_flight`, with `code` declared on the schema itself so discriminator-aware validators accept it
 - **CompleteConflictError**: new; the `complete` 409 as one `oneOf` with a `code` discriminator, in both JSON Schema and OpenAPI; `Retry-After` kept on that 409
 - **Capabilities**: added optional `session_revision`

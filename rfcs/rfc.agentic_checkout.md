@@ -179,7 +179,7 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 - When `expected_revision` is present, the seller **MUST NOT** charge or create an order unless the session's current `revision` equals it after applying every update carried in the same request (for example `fulfillment_details`). Otherwise it **MUST** respond `409` with `type: "invalid_request"`, `code: "session_changed"`, `param: "$.expected_revision"`, and **SHOULD** include the current session in `session` so the agent can show it to the buyer again.
 - A `complete` that carries a buyer-visible change therefore gets `409 session_changed`, because the buyer has not seen the result. Buyer-visible changes go through `update` before the buyer approves.
 - When the change moves no amount, the returned session's `messages` **SHOULD** include one with `resolution: "requires_buyer_review"` and `param` pointing at the changed field.
-- The `409` body **MAY** include `changes`, an array of `{field, from, to, reason}` with amounts in integer minor units, written by the seller to say why the total moved. It is informative only: the agent **MUST NOT** use it to compute or approve an amount.
+- The `409` body **MAY** include `changes`, an array of `{field, from, to, reason}` written by the seller to say what moved: amounts in integer minor units, and for a change that moves no amount, the text as shown to the buyer, so the agent can show what changed before asking again. It is informative only: the agent **MUST NOT** use it to compute or approve an amount.
 
 **Approved purchase**
 

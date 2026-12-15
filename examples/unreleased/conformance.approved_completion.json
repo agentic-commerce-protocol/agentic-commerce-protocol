@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required.",
   "line_items_hash_input": [
     [
       "cap",
@@ -36,6 +36,40 @@
         "status": 409,
         "code": "purchase_changed",
         "psp_called": false
+      }
+    },
+    {
+      "id": "1b-tax-added-after-approval",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "tax": 288,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "the store adds tax after the buyer approved 3490; the session total is now 3778. Charging the approved 3490 would leave an order of 3778 marked paid. approved_purchase.amount covers tax, so the recomputed amount differs and nothing is charged"
       }
     },
     {
@@ -470,7 +504,6 @@
     },
     {
       "id": "5a-same-total-final-sale",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -513,7 +546,6 @@
     },
     {
       "id": "5b-same-total-disclosure-language",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -601,7 +633,6 @@
     },
     {
       "id": "5d-same-total-delivery-window",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -650,7 +681,6 @@
     },
     {
       "id": "5e-same-total-marketplace-seller",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -725,15 +755,12 @@
         }
       },
       "expect": {
-        "status": 200,
-        "psp_called": true,
-        "charged_total": 3490,
-        "note": "5a without expected_revision: the digest binds money only and still matches, so nothing in this SEP refuses it"
+        "refused_by": "not approved_purchase",
+        "note": "5a without expected_revision. approved_purchase binds money only and still matches, so it does not refuse this: with a money-only digest the seller charges 3490. A seller that also binds the terms elsewhere MAY refuse it; the floor is that approved_purchase alone does not."
       }
     },
     {
       "id": "6a-two-items-jcs-hash",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -781,7 +808,6 @@
     },
     {
       "id": "6b-two-items-escaped-hash",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
