@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required.",
   "line_items_hash_input": [
     [
       "cap",
@@ -813,6 +813,104 @@
         "code": "purchase_changed",
         "psp_called": false,
         "note": "same items hashed with \\u00e9 escaped (a JSON encoder's ASCII default) is a different digest, so it is refused"
+      }
+    },
+    {
+      "id": "7a-unchanged-fulfillment-resend",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        },
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "revision_after_update": "rev_1",
+        "note": "the same fulfillment_details re-sent on complete leaves the session as it was, so revision MUST NOT change (§4.4.1) and the approved revision still matches"
+      }
+    },
+    {
+      "id": "7b-3ds-second-complete",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "note": "moving to authentication_required MUST NOT change revision (§4.4.1), so the second complete, with authentication_result and a new key since its body differs (§6.2), carries the approved revision and goes through"
       }
     }
   ]

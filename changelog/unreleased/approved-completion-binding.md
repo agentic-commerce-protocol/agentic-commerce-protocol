@@ -13,7 +13,7 @@
 - **Capabilities**: added optional `session_revision`
 - **RFC**: new §4.4.1 and §6.9 (`revision` does not change on a no-op write or on the move to `authentication_required`; recorded `409`s of both codes are replayed; consent evidence held agent-side is informative); §6.4 note (a new `Idempotency-Key` after either 409); conformance checklist line
 - **MCP binding**: `data` carries `ApprovalConflictError` for the two conflict codes and validates against `CompleteConflictError`
-- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json`
+- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json` (7a and 7b cover an unchanged resend and the second 3DS `complete`)
 
 ### Benefits
 
