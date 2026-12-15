@@ -3789,12 +3789,13 @@
         },
         "currency": {
           "type": "string",
-          "description": "ISO 4217 currency code of amount."
+          "pattern": "^[a-z]{3}$",
+          "description": "Lowercase ISO 4217 currency code of amount, as in the session's currency."
         },
         "line_items_hash": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
-          "description": "Lowercase hex SHA-256 over the UTF-8 JSON array [[id, quantity, total], ...] of the approved line_items, in the order shown to the buyer, with no insignificant whitespace. total is the line item's total amount in integer minor units."
+          "description": "Lowercase hex SHA-256 over the UTF-8 JSON array [[id, quantity, total], ...] of the approved line_items, in the order shown to the buyer, with no insignificant whitespace. total is the amount of the line item's totals entry with type total (line_items[].totals[type=total].amount), in integer minor units; not subtotal."
         }
       },
       "required": [
@@ -3866,7 +3867,7 @@
         },
         "param": {
           "type": "string",
-          "description": "RFC 9535 JSONPath of the failed binding: $.expected_revision or $.approved_purchase."
+          "description": "RFC 9535 JSONPath of the failed binding: $.expected_revision with session_changed, $.approved_purchase with purchase_changed."
         },
         "session": {
           "$ref": "#/$defs/CheckoutSession",
@@ -3883,13 +3884,44 @@
       "required": [
         "type",
         "code",
-        "message"
+        "message",
+        "param"
+      ],
+      "allOf": [
+        {
+          "if": { "properties": { "code": { "const": "session_changed" } } },
+          "then": { "properties": { "param": { "const": "$.expected_revision" } } }
+        },
+        {
+          "if": { "properties": { "code": { "const": "purchase_changed" } } },
+          "then": { "properties": { "param": { "const": "$.approved_purchase" } } }
+        }
       ],
       "example": {
         "type": "invalid_request",
         "code": "purchase_changed",
         "message": "The purchase no longer matches what the buyer approved",
         "param": "$.approved_purchase"
+      }
+    },
+    "IdempotencyInFlightError": {
+      "description": "409 idempotency_in_flight: an Error whose code is idempotency_in_flight. Sent with a Retry-After header.",
+      "allOf": [
+        { "$ref": "#/$defs/Error" },
+        {
+          "type": "object",
+          "description": "Narrows Error to the in-flight code, so a 409 body is matched by its code.",
+          "properties": {
+            "type": { "const": "invalid_request" },
+            "code": { "const": "idempotency_in_flight" }
+          },
+          "required": ["code"]
+        }
+      ],
+      "example": {
+        "type": "invalid_request",
+        "code": "idempotency_in_flight",
+        "message": "A request with this Idempotency-Key is currently being processed"
       }
     },
     "CancelSessionRequest": {

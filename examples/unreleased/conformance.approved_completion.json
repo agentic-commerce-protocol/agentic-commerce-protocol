@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Every case uses one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]]. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Every case uses one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store.",
   "line_items_hash_input": [
     [
       "cap",
@@ -28,7 +28,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3000,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -62,7 +62,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -96,7 +96,7 @@
         "expected_revision": "rev_2",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -129,7 +129,7 @@
         "expected_revision": "rev_2",
         "approved_purchase": {
           "amount": 3690,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -159,7 +159,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         },
         "committed": true,
@@ -174,7 +174,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -205,7 +205,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         },
         "committed": false
@@ -219,7 +219,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -249,7 +249,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -258,7 +258,7 @@
         "expected_revision": "rev_2",
         "approved_purchase": {
           "amount": 3766,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -291,7 +291,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -325,7 +325,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         },
         "committed": true,
@@ -337,7 +337,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -372,27 +372,29 @@
       },
       "first": {
         "at": "T-1",
+        "idempotency_key": "K1",
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         },
         "result": "409 session_changed"
       },
       "complete": {
         "at": "T+1",
+        "idempotency_key": "K2",
         "expected_revision": "rev_2",
         "approved_purchase": {
           "amount": 3690,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
       "expect": {
         "refused_by": "delegated_token",
         "charged_total": 0,
-        "note": "not consumed, not extended"
+        "note": "a new key after the 409 (K2), so the call reaches the token check; not consumed, not extended"
       }
     },
     {
@@ -419,7 +421,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -454,7 +456,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -495,7 +497,7 @@
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -523,18 +525,18 @@
         "fulfillment": 490,
         "tax": 0,
         "total": 3490,
-        "terms_language": "en"
+        "locale": "en"
       },
       "approved": "rev_1",
       "update": {
-        "terms_language": "de",
+        "locale": "de",
         "new_revision": "rev_2"
       },
       "complete": {
         "expected_revision": "rev_1",
         "approved_purchase": {
           "amount": 3490,
-          "currency": "USD",
+          "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
         }
       },
@@ -543,6 +545,7 @@
         "code": "session_changed",
         "psp_called": false,
         "message_resolution": "requires_buyer_review",
+        "message_param": "$.locale",
         "note": "same terms served in another language at the same total"
       }
     }

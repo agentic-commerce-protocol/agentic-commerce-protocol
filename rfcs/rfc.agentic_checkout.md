@@ -170,7 +170,7 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 **Session revision**
 
 - A seller that advertises `session_revision` **MUST** include `revision`, an opaque string, in every checkout session response (create, update, retrieve, complete).
-- The seller **MUST** change `revision` whenever any buyer-visible part of the session changes. That includes `line_items`, `totals`, the selected fulfillment option and its totals, `currency` and `fulfillment_details` that affect totals, and also changes that move no amount: `line_items[].disclosures`, `marketplace_seller_details`, the selected option's delivery window (`earliest_delivery_time`, `latest_delivery_time`), `links[]` shown to the buyer such as `return_policy`, and the language the terms are shown in. This list is a floor; the rule is any buyer-visible change. The seller **MAY** change it for other changes.
+- The seller **MUST** change `revision` whenever any buyer-visible part of the session changes. That includes `line_items`, `totals`, the selected fulfillment option and its totals, `currency` and `fulfillment_details` that affect totals, and also changes that move no amount: `line_items[].disclosures`, `marketplace_seller_details`, the selected option's delivery window (`earliest_delivery_time`, `latest_delivery_time`), `links[]` shown to the buyer such as `return_policy`, and `locale`, the language the terms are shown in. This list is a floor; the rule is any buyer-visible change. The seller **MAY** change it for other changes.
 - Agents **MUST** treat `revision` as opaque and **MUST NOT** construct one.
 
 **Expected revision**
@@ -182,7 +182,7 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 
 **Approved purchase**
 
-- `approved_purchase` carries `amount` and `currency` (the total the buyer will be charged, including line items, fulfillment, tax and fees; a partial amount is not allowed) and `line_items_hash`: lowercase hex SHA-256 over the UTF-8 JSON array `[[id, quantity, total], ...]` of the approved line items, in the order shown to the buyer, with no insignificant whitespace.
+- `approved_purchase` carries `amount` and `currency` (the total the buyer will be charged, including line items, fulfillment, tax and fees; a partial amount is not allowed) and `line_items_hash`: lowercase hex SHA-256 over the UTF-8 JSON array `[[id, quantity, total], ...]` of the approved line items, in the order shown to the buyer, with no insignificant whitespace. `total` is `line_items[].totals[type=total].amount`, in integer minor units, not `subtotal`. `currency` is the session's lowercase ISO 4217 code (`^[a-z]{3}$`).
 - The seller **MUST** recompute the same digest from the session it is about to charge (after applying every update in the same request) and **MUST** refuse unless it matches, with `409`, `code: "purchase_changed"`, `param: "$.approved_purchase"`.
 - The digest binds the amount, the currency and `[id, quantity, total]` per line item, and nothing else. A match is not evidence that any other term is unchanged; that is what `expected_revision` is for.
 - Where the buyer's consent is captured outside the agent (a mandate amount, a human confirmation step), the agent **MUST** populate `approved_purchase` from that consent, not from a total it computed itself.
@@ -190,6 +190,8 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 **Both checks**
 
 - The seller checks `expected_revision` first, then `approved_purchase`. When both fail, the response is `409 session_changed`.
+- `param` is **REQUIRED** in both `409` bodies, with the value given above for its `code`.
+- After either `409`, the agent **MUST** send the re-approved `complete` with a new `Idempotency-Key`: the stored `409` is bound to the old key, and the same key with a new body is `422 idempotency_conflict` (§6.2).
 - A `409 session_changed` or `409 purchase_changed` **MUST NOT** charge, and **MUST NOT** consume or extend the delegated token: a re-approval runs on the original token's `expires_at`, and past it a new token has to be issued.
 - Retries, recorded outcomes and retention of the approved snapshot are in §6.9.
 
@@ -308,7 +310,7 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
 | Same key, different body | 422 | `idempotency_conflict` | **No** (permanent) |
 | Same key, original request still in flight | 409 | `idempotency_in_flight` | Yes (honor `Retry-After`) |
 
-Completion against the approved session (§4.4.1) adds two `409` codes on `complete` that are not idempotency errors: `session_changed` and `purchase_changed`. They are not retryable with the same body; the buyer approves the current session again.
+Completion against the approved session (§4.4.1) adds two `409` codes on `complete` that are not idempotency errors: `session_changed` and `purchase_changed`. They are not retryable with the same body; the buyer approves the current session again, and the next `complete` **MUST** use a new `Idempotency-Key`. `Retry-After` is sent with `idempotency_in_flight` only.
 
 - **422 — payload mismatch** example:
   ```json
