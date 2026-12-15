@@ -107,7 +107,7 @@ These map to fields in the `meta` object:
 | HTTP Header        | MCP Field              | Required | Notes                                          |
 | :----------------- | :--------------------- | :------- | :--------------------------------------------- |
 | `API-Version`      | `meta.api_version`     | Yes      | Date string, e.g. `"2026-01-30"`              |
-| `Idempotency-Key`  | `meta.idempotency_key` | No       | Recommended for create and complete            |
+| `Idempotency-Key`  | `meta.idempotency_key` | Conditional | Required for create, update, complete and cancel, 1 to 255 characters. Not used by get |
 | `Request-Id`       | `meta.request_id`      | No       | Correlation ID                                 |
 | `User-Agent`       | `meta.user_agent`      | No       | Agent identification                           |
 | `Accept-Language`   | `meta.accept_language` | No       | Locale preference                              |
@@ -187,10 +187,32 @@ requests that fail at the JSON-RPC level before reaching ACP business logic
 
 | `data.type`              | Meaning                                           |
 | :----------------------- | :------------------------------------------------ |
-| `invalid_request`        | Malformed request, missing required fields         |
-| `request_not_idempotent` | Idempotency violation                              |
+| `invalid_request`        | Malformed request, missing required fields, idempotency errors |
 | `processing_error`       | Unexpected server-side failure                     |
 | `service_unavailable`    | Temporary unavailability                           |
+
+### Idempotency Errors
+
+Idempotency errors use `data.type` `invalid_request`. MCP clients **MUST** use
+`data.code` to distinguish the recovery actions defined by SEP #120.
+
+| `data.code`                | REST status | Recovery                                                                  |
+| :------------------------- | :---------- | :------------------------------------------------------------------------ |
+| `idempotency_key_required` | 400         | Add the required key before retrying                                      |
+| `idempotency_conflict`     | 422         | Stop retrying the conflicting request                                     |
+| `idempotency_in_flight`    | 409         | Wait before retrying with the same key and an equivalent request payload  |
+
+A checkout mutation without `meta.idempotency_key` may be rejected during tool
+input validation before reaching ACP error handling. Depending on the server's
+MCP SDK, the rejection arrives as JSON-RPC error `-32602` or as a tool result
+with `isError: true` that carries no ACP `data.code`. A client that knows it
+omitted the key can apply the recovery guidance for `idempotency_key_required`.
+Other input validation errors do not imply an idempotency failure.
+
+The current `Error` schema does not carry the REST `Retry-After` value. MCP
+clients therefore determine the retry delay locally. The binding also defines
+no field for the REST `Idempotent-Replayed` header, so a replayed result reads
+the same as the original.
 
 ### Authentication and Authorization Errors
 
