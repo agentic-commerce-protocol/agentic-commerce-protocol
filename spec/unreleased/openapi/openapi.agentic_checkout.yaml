@@ -241,6 +241,10 @@ paths:
 
         Agents MAY include `affiliate_attribution` to ensure the merchant receives final attribution context.
         Attribution is stored alongside the resulting order but not returned in the response.
+
+        When the seller advertises `capabilities.session_revision`, agents SHOULD send `expected_revision`
+        and `approved_purchase` for the state the buyer approved. The seller checks both before charging and
+        returns 409 `session_changed` or `purchase_changed` on a mismatch (RFC section 4.4.1).
       requestBody:
         required: true
         content:
@@ -258,6 +262,17 @@ paths:
                   payment_data:
                     token: spt_123
                     provider: stripe
+              with_approved_purchase:
+                summary: Complete against the session state the buyer approved
+                value:
+                  payment_data:
+                    token: spt_123
+                    provider: stripe
+                  expected_revision: rev_1
+                  approved_purchase:
+                    amount: 430
+                    currency: usd
+                    line_items_hash: 551609de4eff11865e18ed1794514b6227e1085d274af1f226ef12fc29e61400
               with_affiliate_attribution:
                 summary: Complete with last-touch affiliate attribution
                 value:
@@ -295,7 +310,44 @@ paths:
         "400":
           $ref: "#/components/responses/IdempotencyKeyRequired"
         "409":
-          $ref: "#/components/responses/IdempotencyInFlight"
+          description: |
+            Conflict. Either a request with the same Idempotency-Key is still in flight
+            (idempotency_in_flight, see RFC section 6.4), or the session no longer matches
+            what the buyer approved (session_changed, purchase_changed). In the second case
+            nothing is charged and the delegated token is neither consumed nor extended.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying. Sent with idempotency_in_flight only.
+              required: false
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompleteConflictError"
+              examples:
+                idempotency_in_flight:
+                  value:
+                    type: invalid_request
+                    code: idempotency_in_flight
+                    message: A request with this Idempotency-Key is currently being processed
+                session_changed:
+                  value:
+                    type: invalid_request
+                    code: session_changed
+                    message: The session changed after the buyer approved it
+                    param: $.expected_revision
+                    changes:
+                      - field: fulfillment
+                        from: 100
+                        to: 500
+                        reason: Express shipping selected
+                purchase_changed:
+                  value:
+                    type: invalid_request
+                    code: purchase_changed
+                    message: The purchase no longer matches what the buyer approved
+                    param: $.approved_purchase
         "422":
           $ref: "#/components/responses/IdempotencyConflict"
         4XX:
@@ -896,6 +948,9 @@ components:
             Extensions supported by the party.
             Requests: array of extension identifiers.
             Responses: array of extension declaration objects.
+        session_revision:
+          type: boolean
+          description: "Seller response: true when the seller supports completion against an approved session (revision on every session, and enforcement of expected_revision and approved_purchase on complete). Agents MUST NOT rely on that enforcement unless the seller advertises it."
       example:
         interventions:
           supported:
@@ -2834,6 +2889,9 @@ components:
         id:
           type: string
           description: Unique identifier for the checkout session
+        revision:
+          type: string
+          description: "Opaque revision of the session state. Sellers that advertise capabilities.session_revision MUST include it in every checkout session response and MUST change it whenever any buyer-visible part of the session changes. That includes changes that move no amount: line_items[].disclosures, marketplace_seller_details, the selected fulfillment option's delivery window, links[] shown to the buyer such as return_policy, and the language the terms are shown in. Agents MUST treat it as opaque and MUST NOT construct one."
         protocol:
           $ref: "#/components/schemas/ProtocolVersion"
         capabilities:
@@ -3168,6 +3226,13 @@ components:
           items:
             $ref: "#/components/schemas/MarketingConsent"
           description: "Buyer's marketing consent decisions. Agents SHOULD include an entry for each consent option surfaced to the buyer. Options not surfaced MUST be omitted -- omission preserves existing subscription state. Sellers SHOULD ignore entries in marketing_consents that do not correspond to a channel in marketing_consent_options."
+        expected_revision:
+          type: string
+          minLength: 1
+          description: "Revision of the session state the buyer approved. When present, the seller MUST NOT charge or create an order unless the session's current revision equals it after applying every update carried in this request (for example fulfillment_details); otherwise it responds 409 session_changed."
+        approved_purchase:
+          $ref: "#/components/schemas/ApprovedPurchase"
+          description: "What the buyer approved, recomputed and checked by the seller before charging. A mismatch is refused with 409 purchase_changed. Where the buyer's consent is captured outside the agent (a mandate amount, a human confirmation step), the agent MUST populate it from that consent, not from a total it computed itself."
       required:
         - payment_data
       example:
@@ -3390,6 +3455,156 @@ components:
           reason_code: buyer_cancelled
           trace_summary: Customer decided not to purchase
       description: Request to cancel a checkout session
+    ApprovedPurchase:
+      description: 'Digest of the purchase the buyer approved, carried on complete. It binds the amount, the currency and [id, quantity, total] per line item, and nothing else: a match is not evidence that any other term (disclosures, return policy, seller of record, delivery window) is unchanged. That is what expected_revision is for.'
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          description: The total the buyer will be charged, in integer minor units, including line items, fulfillment, tax and fees. A partial amount (items only, or before tax) is not allowed.
+        currency:
+          type: string
+          pattern: ^[a-z]{3}$
+          description: Lowercase ISO 4217 currency code of amount, as in the session's currency.
+        line_items_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Lowercase hex SHA-256 over the UTF-8 bytes of the JSON array [[id, quantity, total], ...] serialized with RFC 8785 (JCS), one entry per element of line_items, in line_items array order. id is line_items[].id, not item.id. total is the amount of the line item's totals entry with type total (line_items[].totals[type=total].amount), in integer minor units; not subtotal.
+      required:
+      - amount
+      - currency
+      - line_items_hash
+      example:
+        amount: 430
+        currency: usd
+        line_items_hash: 551609de4eff11865e18ed1794514b6227e1085d274af1f226ef12fc29e61400
+    SessionChange:
+      description: 'One change the seller reports in a 409 session_changed, to say what moved. For an amount, from and to are integer minor units; for a change that moves no amount (disclosures, policy text, delivery window, seller), they are the text as shown to the buyer. Informative only: the agent MUST NOT use it to compute or approve an amount.'
+      type: object
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: What moved, for example fulfillment, tax, a line item id, or the RFC 9535 JSONPath of a field that moves no amount.
+        from:
+          type:
+          - integer
+          - string
+          description: Previous value, an amount in integer minor units, or the text shown to the buyer for a change that moves no amount.
+        to:
+          type:
+          - integer
+          - string
+          description: Current value, an amount in integer minor units, or the text shown to the buyer for a change that moves no amount.
+        reason:
+          type: string
+          description: Short seller-written reason, suitable to show the buyer.
+      required:
+      - field
+      - from
+      - to
+      example:
+        field: fulfillment
+        from: 100
+        to: 500
+        reason: Express shipping selected
+    ApprovalConflictError:
+      description: '409 returned by complete when the session no longer matches what the buyer approved. code session_changed: the current revision differs from expected_revision. code purchase_changed: the recomputed approved_purchase does not match. When both fail, session_changed is returned. Nothing is charged, and the delegated token is neither consumed nor extended.'
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: invalid_request
+          description: Error type. Always invalid_request.
+        code:
+          type: string
+          enum:
+          - session_changed
+          - purchase_changed
+          description: Which binding failed.
+        message:
+          type: string
+          description: Human-readable error message
+        param:
+          type: string
+          description: 'RFC 9535 JSONPath of the failed binding: $.expected_revision with session_changed, $.approved_purchase with purchase_changed.'
+        session:
+          $ref: '#/components/schemas/CheckoutSession'
+          description: The current session, so the agent can show it to the buyer again. SHOULD be included with session_changed. When the change moves no amount, its messages SHOULD include one with resolution requires_buyer_review and param pointing at the changed field.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionChange'
+          description: Optional, informative list of what moved. The buyer re-approves the full current session; approved_purchase is recomputed from that.
+      required:
+      - type
+      - code
+      - message
+      - param
+      allOf:
+      - if:
+          properties:
+            code:
+              const: session_changed
+        then:
+          properties:
+            param:
+              const: $.expected_revision
+      - if:
+          properties:
+            code:
+              const: purchase_changed
+        then:
+          properties:
+            param:
+              const: $.approved_purchase
+      example:
+        type: invalid_request
+        code: purchase_changed
+        message: The purchase no longer matches what the buyer approved
+        param: $.approved_purchase
+    CompleteConflictError:
+      description: 'Body of a 409 from complete. code idempotency_in_flight: IdempotencyInFlightError, retry later with the same key. code session_changed or purchase_changed: ApprovalConflictError, show the session to the buyer again and send the re-approved complete with a new Idempotency-Key. The MCP binding''s error data for complete is validated against this.'
+      oneOf:
+      - $ref: '#/components/schemas/IdempotencyInFlightError'
+      - $ref: '#/components/schemas/ApprovalConflictError'
+      discriminator:
+        propertyName: code
+        mapping:
+          idempotency_in_flight: '#/components/schemas/IdempotencyInFlightError'
+          session_changed: '#/components/schemas/ApprovalConflictError'
+          purchase_changed: '#/components/schemas/ApprovalConflictError'
+      example:
+        type: invalid_request
+        code: session_changed
+        message: The session changed after the buyer approved it
+        param: $.expected_revision
+    IdempotencyInFlightError:
+      description: '409 idempotency_in_flight: an Error whose code is idempotency_in_flight. Sent with a Retry-After header.'
+      type: object
+      properties:
+        code:
+          const: idempotency_in_flight
+      required:
+      - code
+      allOf:
+      - $ref: '#/components/schemas/Error'
+      - type: object
+        description: Narrows Error to the in-flight code, so a 409 body is matched by its code.
+        properties:
+          type:
+            const: invalid_request
+          code:
+            const: idempotency_in_flight
+        required:
+        - code
+      example:
+        type: invalid_request
+        code: idempotency_in_flight
+        message: A request with this Idempotency-Key is currently being processed
     Error:
       type: object
       additionalProperties: false

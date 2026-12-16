@@ -152,7 +152,13 @@ is returned as-is:
 
 REST error responses (4xx, 5xx) map to JSON-RPC `error` objects. ACP's `Error`
 schema (`type`, `code`, `message`, `param`) is placed in the JSON-RPC error's
-`data` field:
+`data` field. For the `complete` conflicts `session_changed` and
+`purchase_changed` (RFC §4.4.1), `data` carries `ApprovalConflictError`
+instead, which may add `session` and `changes`. A client validates the `data` of
+a `409` from `complete` against `CompleteConflictError` in the JSON Schema
+`$defs`, the same union the REST response uses; since every error is `-32000`,
+`data.code` is what tells a retry with the same key (`idempotency_in_flight`)
+from showing the buyer the session again:
 
 ```json
 {
