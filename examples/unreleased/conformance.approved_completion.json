@@ -938,6 +938,41 @@
         "charged_total": 3490,
         "note": "moving to authentication_required MUST NOT change revision (§4.4.1), so the second complete, with authentication_result and a new key since its body differs (§6.2), carries the approved revision and goes through"
       }
+    },
+    {
+      "id": "7c-3ds-signalled-as-hold-not-decline",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "issuer": "requires authentication for this charge",
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "session_status": "authentication_required",
+        "revision_after": "rev_1",
+        "charged_total": 0,
+        "not": "a decline (payment_declined or similar)",
+        "note": "the authentication step is not a change to the approved state (§4.4.1): the seller holds the session in authentication_required instead of declining, so the agent can authenticate and send the same approval again, as in 7b; a decline would send the buyer back to approve a session that never changed"
+      }
     }
   ]
 }

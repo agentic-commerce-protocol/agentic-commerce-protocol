@@ -11,9 +11,9 @@
 - **IdempotencyInFlightError**: new; `Error` narrowed to `idempotency_in_flight`, with `code` declared on the schema itself so discriminator-aware validators accept it
 - **CompleteConflictError**: new; the `complete` 409 as one `oneOf` with a `code` discriminator, in both JSON Schema and OpenAPI; `Retry-After` kept on that 409
 - **Capabilities**: added optional `session_revision`
-- **RFC**: new §4.4.1 and §6.9 (`revision` does not change on a no-op write or on the move to `authentication_required`; recorded `409`s of both codes are replayed; consent evidence held agent-side is informative); §6.4 note (a new `Idempotency-Key` after either 409); conformance checklist line
+- **RFC**: new §4.4.1 and §6.9 (`revision` does not change on a no-op write or on the move to `authentication_required`, and the approval survives the authentication step, which is signalled as a hold, not a decline; recorded `409`s of both codes are replayed; consent evidence held agent-side is informative); §6.4 note (a new `Idempotency-Key` after either 409); conformance checklist line
 - **MCP binding**: `data` carries `ApprovalConflictError` for the two conflict codes and validates against `CompleteConflictError`
-- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json` (7a and 7b cover an unchanged resend and the second 3DS `complete`)
+- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json` (7a and 7b cover an unchanged resend and the second 3DS `complete`; 7c, that the 3DS step is signalled as a hold, not a decline)
 
 ### Benefits
 

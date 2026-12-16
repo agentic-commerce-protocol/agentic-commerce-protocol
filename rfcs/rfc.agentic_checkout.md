@@ -194,6 +194,7 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 - `param` is **REQUIRED** in both `409` bodies, with the value given above for its `code`.
 - After either `409`, the agent **MUST** send the re-approved `complete` with a new `Idempotency-Key`: the stored `409` is bound to the old key, and the same key with a new body is `422 idempotency_conflict` (§6.2).
 - A `409 session_changed` or `409 purchase_changed` **MUST NOT** charge, and **MUST NOT** consume or extend the delegated token: a re-approval runs on the original token's `expires_at`, and past it a new token has to be issued.
+- An authentication step is not a change to the approved state. When `complete` needs issuer authentication, the seller **MUST** signal it by moving the session to `authentication_required` (§4.4), not with a decline such as `payment_declined`, and the `expected_revision` and `approved_purchase` sent with the first `complete` stay valid for the `complete` that carries `authentication_result`. A decline tells the agent the buyer has to act again; the hold tells it to authenticate and retry the same approval.
 - Retries, recorded outcomes and retention of the approved snapshot are in §6.9.
 
 ### 4.5 Cancel Session
