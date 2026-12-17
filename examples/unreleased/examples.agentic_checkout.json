@@ -1583,6 +1583,7 @@
   "error_409_idempotency_in_flight": {
     "type": "invalid_request",
     "code": "idempotency_in_flight",
-    "message": "A request with this Idempotency-Key is currently being processed"
+    "message": "A request with this Idempotency-Key is currently being processed",
+    "retry_after": 1
   }
 }

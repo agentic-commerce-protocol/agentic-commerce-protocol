@@ -492,4 +492,5 @@ and requests can only be accepted if it originates from the Agent's verified inf
 
 ## 12. Change Log
 
+- **Unreleased**: Added optional `retry_after` (integer seconds) to `Error`, set alongside the `Retry-After` header so that bindings without HTTP headers can carry the retry delay.
 - **2026-01-28**: Initial draft. Scope, goals, and session-based API defined.

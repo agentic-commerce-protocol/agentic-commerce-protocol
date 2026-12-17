@@ -479,6 +479,7 @@ components:
                 type: invalid_request
                 code: idempotency_in_flight
                 message: A request with this Idempotency-Key is currently being processed
+                retry_after: 1
     IdempotencyConflict:
       description: Idempotency payload mismatch
       content:
