@@ -86,7 +86,7 @@ All endpoints **MUST** use HTTPS and return JSON. Amounts **MUST** be integers i
 }
 ```
 
-Where `type` ∈ `invalid_request | processing_error | service_unavailable`. `param` is an RFC 9535 JSONPath (optional).
+Where `type` ∈ `invalid_request | processing_error | service_unavailable`. `param` is an RFC 9535 JSONPath (optional). `retry_after` (optional) is the number of seconds to wait before retrying, the same value as the `Retry-After` header.
 
 ---
 
@@ -291,10 +291,13 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
   {
     "type": "invalid_request",
     "code": "idempotency_in_flight",
-    "message": "A request with this Idempotency-Key is currently being processed"
+    "message": "A request with this Idempotency-Key is currently being processed",
+    "retry_after": 1
   }
   ```
   Servers **SHOULD** include a `Retry-After` header (in seconds).
+  A server that sends `Retry-After` **SHOULD** also set `retry_after` in the error body to the same value, so that bindings without HTTP headers (such as MCP) can carry it.
+  If both are present, clients **SHOULD** use the header.
 
 ### 6.5 Server Error Caching
 
@@ -788,6 +791,7 @@ If a client calls `POST /checkout_sessions/{id}/complete` while `session.status 
 
 ## 11. Change Log
 
+- **Unreleased**: Added optional `retry_after` (integer seconds) to `Error`, set alongside the `Retry-After` header so that bindings without HTTP headers can carry the retry delay.
 - **Unreleased**: Rewrote §6 (Idempotency, Retries & Concurrency) with full normative rules: mandatory `Idempotency-Key` on all POST requests, request equivalence semantics, replay behavior with `Idempotent-Replayed` header, IETF-aligned error codes (`idempotency_key_required`, `idempotency_conflict`, `idempotency_in_flight`), 5xx caching prohibition, 24-hour key retention, and extension field participation. Removed `request_not_idempotent` from `Error.type` enum. See SEP #120.
 - **2026-02-04**: Added optional `resolution` field to Message schemas (info, warning, error) to indicate who resolves the message (`recoverable`, `requires_buyer_input`, `requires_buyer_review`). This enables agents to programmatically determine appropriate error handling strategies.
 - **2026-01-12**: Breaking changes for v2:

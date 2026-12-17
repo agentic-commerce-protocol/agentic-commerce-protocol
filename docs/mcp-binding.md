@@ -151,8 +151,10 @@ is returned as-is:
 ## Error Handling
 
 REST error responses (4xx, 5xx) map to JSON-RPC `error` objects. ACP's `Error`
-schema (`type`, `code`, `message`, `param`) is placed in the JSON-RPC error's
-`data` field:
+schema (`type`, `code`, `message`, `param`, `retry_after`) is placed in the
+JSON-RPC error's `data` field. MCP has no response headers, so a server that would
+send `Retry-After` over REST puts the same number of seconds in
+`data.retry_after`, and the client waits that long before retrying:
 
 ```json
 {
