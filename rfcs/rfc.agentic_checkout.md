@@ -86,7 +86,7 @@ All endpoints **MUST** use HTTPS and return JSON. Amounts **MUST** be integers i
 }
 ```
 
-Where `type` ∈ `invalid_request | processing_error | service_unavailable`. `param` is an RFC 9535 JSONPath (optional).
+Where `type` ∈ `invalid_request | processing_error | service_unavailable`. `param` is an RFC 9535 JSONPath (optional). `retry_after` (optional) is the number of seconds to wait before retrying, the same value as the `Retry-After` header.
 
 ---
 
@@ -294,7 +294,7 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
     "message": "A request with this Idempotency-Key is currently being processed"
   }
   ```
-  Servers **SHOULD** include a `Retry-After` header (in seconds).
+  Servers **SHOULD** include a `Retry-After` header (in seconds). When they do, they **SHOULD** also set `retry_after` in the error body to the same value.
 
 ### 6.5 Server Error Caching
 

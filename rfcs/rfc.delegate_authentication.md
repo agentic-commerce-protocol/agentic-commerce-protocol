@@ -89,6 +89,7 @@ All endpoints **MUST** use HTTPS and return JSON.
 - `type` ∈ `invalid_request`, `rate_limit_exceeded`, `processing_error`, `service_unavailable`
 - `code` ∈ `invalid_card`, `duplicate_request`, `idempotency_conflict`
 - `param` **SHOULD** be an RFC 9535 JSONPath (when applicable).
+- `retry_after` (optional) is the number of seconds to wait before retrying. When the server sends a `Retry-After` header, it **SHOULD** set `retry_after` to the same value.
 
 ---
 

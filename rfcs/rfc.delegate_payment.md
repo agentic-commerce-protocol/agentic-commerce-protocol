@@ -181,6 +181,7 @@ Exactly **one** credential type is supported today: **card**.
 - `type` ∈ `invalid_request`, `rate_limit_exceeded`, `processing_error`, `service_unavailable`
 - `code` ∈ `invalid_card`, `duplicate_request`, `idempotency_conflict`, `idempotency_key_required`, `idempotency_in_flight`
 - `param` **SHOULD** be an RFC 9535 JSONPath (when applicable).
+- `retry_after` (optional) is the number of seconds to wait before retrying. When the server sends a `Retry-After` header, it **SHOULD** set `retry_after` to the same value.
 
 ---
 
@@ -248,7 +249,7 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
     "message": "A request with this Idempotency-Key is currently being processed"
   }
   ```
-  Servers **SHOULD** include a `Retry-After` header (in seconds).
+  Servers **SHOULD** include a `Retry-After` header (in seconds). When they do, they **SHOULD** also set `retry_after` in the error body to the same value.
 
 ### 5.5 Server Error Caching
 

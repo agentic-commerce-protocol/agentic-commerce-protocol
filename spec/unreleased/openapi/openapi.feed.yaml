@@ -717,6 +717,10 @@ components:
         param:
           type: string
           description: Optional request parameter or field associated with the error.
+        retry_after:
+          type: integer
+          minimum: 0
+          description: Seconds the client should wait before retrying. Carries the same value as the Retry-After header, for transports that have no HTTP headers, such as the MCP binding. Servers SHOULD include it whenever they send Retry-After.
       example:
         type: invalid_request
         code: feed_not_found
