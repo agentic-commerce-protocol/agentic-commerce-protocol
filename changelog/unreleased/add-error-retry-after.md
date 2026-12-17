@@ -26,4 +26,4 @@ Add an optional `retry_after` field (integer seconds) to every `Error` schema. I
 
 ### Reference
 
-- Issue: #<issue>
+- Issue: #344
