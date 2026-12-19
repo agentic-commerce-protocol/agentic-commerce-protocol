@@ -59,11 +59,36 @@ Rules:
 - ACP does not define the profile's contents, its versioning, or its verifier. A profile is identified by name and version; its document is authoritative for its own semantics.
 - An unknown `profile` value MUST be treated as *evidence not checked*, never as a failed verification. This is the same rule as an unimplemented record version: a verifier that never judged a record may not convict it.
 
+Two placements, stated so readers look in exactly one place: the fields live on the
+artifacts ACP already carries for an executed purchase — the **order** object
+(`rfcs/rfc.orders.md` §4.1, Enhanced Order) and the **agentic-checkout execution
+receipt** surface (`spec/*/json-schema/schema.agentic_checkout.json`) — as optional
+members beside existing identification fields. No new top-level message is introduced,
+and a reader learns "no evidence referenced" only by finding both fields absent *there*;
+scanning unrelated objects for them is non-conforming. (JSON-Schema member placement is
+pinned if a schema amendment follows sponsorship; until then this section is the
+placement contract.)
+
+**Cardinality.** One `receipt_id` references exactly one evidence artifact. A purchase
+that needs several independent approvals (e.g. a budget owner *and* a payment
+authority) is represented by an evidence **set**: one profile-defined artifact — itself
+content-addressable by `urn:sha256` — listing each approval receipt it aggregates. The
+ACP fields do not multiply; the set is profile business, reached through the single
+reference.
+
+**Scoping profile names.** Two implementations must not be able to collide silently, so
+profile values SHOULD be scoped — a URN or reverse-DNS form such as
+`urn:var:<authority>:VAR/1` is recommended; the bare `VAR/1` remains valid and means
+this profile. Scoping is a naming hygiene rule, not a registry: ACP does not list,
+approve or resolve profile names. A name a verifier does not recognise — scoped or not —
+is `NOT_CHECKED`, so a collision degrades to "not checked", never to a false verdict
+about another profile's evidence.
+
 ### 2. The VAR/1 profile (normative pointer, not normative here)
 
 VAR/1 is one profile that fits the reference above. Its document lives in the reference implementation (`docs/AGENT-COMMERCE-SECURITY-SPEC-V1.md` in CoreGuard) and defines:
 
-- **Canonical form** — JSON with lexicographically sorted keys, UTF-8, no insignificant whitespace; `intent_digest = sha256(canonical(intent))`.
+- **Canonical form** — RFC 8785 (JSON Canonicalization Scheme) over UTF-8; `intent_digest = sha256(canonical(intent))`. (VAR/1.0 used lexicographically sorted keys with no insignificant whitespace. The forms agree on the string/integer subset today's receipts carry and can differ only on number-serialization and Unicode edge cases; because digests are versioned by the profile string, a 1.0 receipt remains verifiable under 1.0 rules and a 1.1 receipt under RFC 8785 — the profile name on the evidence says which.)
 - **Signature** — Ed25519 over the intent digest, with the issuer's `keyId` and algorithm named in the receipt.
 - **Fail-closed comparison** — every executed field is compared against the approved intent; any mismatch rejects with a named code from a frozen, versioned vocabulary. A verifier error is itself a code, never an exception that leaks a pass.
 - **Injected clock** — expiry is evaluated against a caller-supplied `nowSeconds`, so verification is deterministic and reproducible.
@@ -83,6 +108,8 @@ Three identifier forms, in descending order of what the id itself proves:
 
 Resolution has three tiers, tried in a fixed order, each stating what it can prove: **inline** (the record travelled with the message), **registry** (a published index mapping id to bytes and digest — a registry digest that disagrees with the id is `tampered` before the bytes are judged), and **locator** (a well-known path such as `/.well-known/var1/receipts/<sha256>`, fetched through a caller-supplied fetch function with a hard byte cap and timeout). Plain `http` is refused unless the host is loopback and the caller explicitly opted in, so no library default ever fetches over an unauthenticated channel.
 
+Because `receipt_id` arrives from an untrusted party, the locator tier carries **minimum fetch requirements** for any fetch function, however it is supplied: HTTPS only (loopback HTTP only by explicit caller opt-in); no credentials embedded in the URL; no non-standard ports unless the caller opted into private hosts; private, reserved, loopback and link-local IP literals — and `localhost` / `.local` / `.internal` names — refused unless the caller explicitly opted into private hosts; redirects, if followed at all, capped (≤3), confined to HTTPS, and re-validated against every rule above at each hop with downgrades refused. Two residuals are stated rather than hidden: DNS rebinding (a public name resolving to a private address) can only be closed by resolve-pin-connect inside the fetch implementation, which this profile therefore requires to be documented by its supplier; and transport safety never authenticates content — bytes are still judged against expectation or digest, exactly as the tier table requires.
+
 Four answers, never collapsed: `resolved`, `absent`, `unresolvable`, `tampered`. They map onto the outcome vocabulary below, which is how silence and a network failure stay distinguishable at the payment boundary. Crucially, a *name with no checkable expectation* is `unresolvable`, never `resolved`: that single rule is the difference between a reference field and a claim.
 
 ### 4. Key trust, rotation and revocation (CG-KEYS/1)
@@ -95,6 +122,44 @@ A signature proves that a key signed. It does not prove the key is the party the
 
 Statuses are named (`trusted`, `rotated`, `revoked`, `expired`, `not-yet-valid`, `unknown`), and the rule from §1 applies unchanged: an `unknown` key is `NOT_CHECKED`, never `VERIFICATION_FAILED`.
 
+**Provisioning the first root.** This mechanism propagates trust; it does not create
+the first entry, and ACP defines no PKI to create it with. Pinning is deliberately the
+consumer's act, taken out of band at integration time (the integrator pins the root
+public key it already believes — from the participant's published material, a contract,
+or a prior signed exchange). Responsibility is therefore explicit: the *consumer*
+chooses and maintains its roots; the *issuer* maintains its rotation/revocation
+statements; ACP maintains neither. Participants may additionally advertise current
+keys at well-known locations, but advertisement is discovery only — an advertised key
+enters trust solely by being pinned or reached from a pinned root through signed
+statements, never by being fetched.
+
+**Status semantics, precedence, and outcome mapping.** The six statuses mix two kinds
+of fact, now separated: *lifecycle* facts about the key (`revoked`, `expired`,
+`not-yet-valid`, `rotated`) and a *knowledge* fact about the verifier (`unknown`).
+When several lifecycle facts hold at once — a trusted-then-rotated key that has also
+expired — exactly one status is reported, by this precedence (the order the reference
+implementation evaluates):
+
+`revoked` > `expired` > `not-yet-valid` > `rotated` > `trusted` (`unknown` = absent from the closure, not a rank)
+
+| Status | Kind | Trust-layer outcome contributor |
+|---|---|---|
+| `trusted` | lifecycle (valid at evaluation time) | passes trust layer (signature still required for `VERIFIED`) |
+| `rotated` | lifecycle: past overlap for new signatures | `VERIFICATION_FAILED` for records signed after overlap; records inside overlap were trusted when signed |
+| `revoked` | lifecycle (routine or retroactive, named in the statement) | `VERIFICATION_FAILED` |
+| `expired` | lifecycle: outside pinned validity window | `VERIFICATION_FAILED` |
+| `not-yet-valid` | lifecycle: before `notBefore` | `VERIFICATION_FAILED` |
+| `unknown` | verifier knowledge: not in closure | `NOT_CHECKED` |
+
+**Freshness qualification.** An offline verifier's revocation knowledge is only as
+fresh as the keyring it was handed. Every trust answer therefore carries its
+qualification time (`trustQualifiedAt`, and whether it is the attestation's
+`issuedAt` or a caller-supplied `as-of` instant — both reported by the reference
+implementation): a result like "valid at issuance, per keyring data of <time>" is a
+different claim from "valid now", and is printed as such. A consumer that requires
+fresh revocation data imposes a maximum keyring age by policy; beyond it, the trust
+answer degrades to `NOT_CHECKED` rather than silently ageing into confidence.
+
 ### 5. Single use across sessions and systems (CG-SPEND/1)
 
 A receipt that says `used: false` is a receipt from before it was used. Single use needs a log of spending, and the log has to survive a restart, a second worker, and a second party. The profile specifies a **signed spend attestation** — "this approval, under this nonce, for this order, at this time, by this key" — appended to a log under an OS lock (read, decide and append inside one exclusive section, then fsync and atomic rename).
@@ -103,13 +168,13 @@ Across independent systems, the check is a fold over every log the verifier can 
 
 | State | Meaning |
 |---|---|
-| `unspent` | no supplied log mentions the approval |
+| `unspent` | no supplied log mentions the approval — **observed-unspent**: the supplied logs (possibly eventually-consistent or incomplete) contain no spend; this is never a proof of global unspentness, and results carry `observed: false` / `certainty: "observed-only"` to say so |
 | `spent` | the same approval and nonce is recorded |
 | `conflict` | the same approval appears under a **different** nonce — two systems both believed they were first |
 | `unreadable` | an entry fails its own signature, so the log is no longer evidence |
 | `busy` | the lock was not acquired; a refusal to guess, not a free pass |
 
-`conflict` is the honest answer to the hard case: two honest systems that exchange logs end up with the same conflict list, which names the double spend instead of picking a winner after the fact. The limit is stated in the profile rather than hidden: the ledger is only as global as the logs supplied, and a deployment that needs stronger freshness publishes the log head (a Merkle root, already available in the anchor service) and refuses approvals whose head is older than its policy.
+`conflict` is the honest answer to the hard case: two honest systems that exchange logs end up with the same conflict list, which names the double spend instead of picking a winner after the fact. The two guarantees are different in kind and are named separately: **prevention** exists only inside one coordinated log, where check-and-append happen under a single OS lock (`claimSpend` — a second spender sees `spent` and loses); **detection** is what the cross-system fold provides — it names concurrent double-spends after the fact, and a published recent log head improves its freshness without converting detection into prevention. The limit is stated in the profile rather than hidden: the ledger is only as global as the logs supplied, and a deployment that needs stronger freshness publishes the log head (a Merkle root, already available in the anchor service) and refuses approvals whose head is older than its policy.
 
 ### 6. Outcome vocabulary (CG-OUT/1)
 
@@ -134,6 +199,8 @@ A receipt MAY be anchored. Anchoring never upgrades a record, and an unresolvabl
 
 The property that distinguishes them, stated so an implementer can test it: in `layered` mode, a second anchor that resolves later changes the anchor block and never the record outcome; in `composed` mode the same event legitimately flips the headline. Both are correct answers to different questions, which is why the mode travels with the evidence instead of being inferred by the reader.
 
+**Who decides.** The mode in the evidence is the producer's declared default — a statement about what the evidence *is*, so archival and commerce readers can both be right about the same bytes. It is not a ceiling on the consumer: the consumer remains authoritative over which guarantees authorisation requires, and may by policy require composed semantics, require a resolved anchor, or decline layered evidence for its lane (expressed through §8's `requireVerified` and anchor requirements). A producer choosing `layered` therefore cannot opt a strict consumer out of anchor scrutiny; it can only decline to provide the stronger claim.
+
 ### 8. From verification to authorisation (CG-DECIDE/1)
 
 An outcome is not a payment decision, and the mapping between them is where most integrations fail — in one of two directions. A **false decline** treats missing evidence as a failure, so the merchant that never adopted receipts loses every sale. A **false trust** renders missing evidence as a pass, so the record is worthless exactly when it is needed. The profile therefore specifies four decisions, not two:
@@ -147,6 +214,8 @@ An outcome is not a payment decision, and the mapping between them is where most
 | `NOT_CHECKED` | ALLOW_UNVERIFIED | ALLOW_UNVERIFIED | ALLOW_UNVERIFIED |
 
 Three invariants are normative because they are the ones implementations get wrong: only `VERIFICATION_FAILED` may ever `DECLINE`; `ALLOW_UNVERIFIED` always carries `unverified: true`, so a risk engine, auditor or disputes team can see that nothing was checked; and an unknown outcome MUST fail closed to a caller error rather than defaulting to an allow. Every decision carries a one-sentence explanation, so a support ticket does not need a codebook to say why a payment was held.
+
+For consumers where verification is a *prerequisite* rather than a preference, the decision layer adds one explicit policy dimension — `requireVerified` — under which every outcome other than `VERIFIED` declines fail-fast with code `VERIFICATION_REQUIRED` (no `HOLD` retry loop, no unverified allow). This does not weaken the invariants above: `ABSENT`/`NOT_CHECKED` still never *fail verification*; the consumer has simply declared that, in its lane, authorisation without evidence is not available at any price — omitting the receipt or naming an unsupported profile cannot circumvent a mandatory-verification consumer, and the failure is immediate rather than discovered after capture. The default (no such requirement) is exactly the table above.
 
 ### 9. Conformance
 
@@ -215,9 +284,10 @@ Honest boundaries, stated the same way here as in the repository: no production 
 ## Security Implications
 
 - **What this buys**: the approval↔execution binding becomes portable, independently checkable and tamper-evident; risk systems get a deterministic evidence input instead of a claim.
-- **What it does not buy**: it is not a fraud model and not a security audit. A valid receipt proves the executed order matched the approved intent at the recorded time. Nothing more.
+- **What it does not buy**: it is not a fraud model and not a security audit. A valid receipt proves the executed order — as attested in the executor's signed observed record — matched the approved intent at the recorded time. Nothing more. (If the verifier does not pin the executor's key, it has proven only that two signed statements agree, whoever made the second one.)
 - **Known gaps**: the spend ledger is only as global as the logs supplied — cross-system single use is a fold over exchanged logs plus a published head, not a world-wide register, and that boundary is stated in the module and here; freshness policy still has to choose a maximum log-head age; a signature proves issuer integrity, not merchant honesty.
-- **Privacy**: no payment credentials in receipts; identifiers in the two reference fields are opaque to ACP.
+- **Privacy**: no payment credentials in receipts; identifiers in the two reference fields are opaque to ACP. More generally, approval evidence can contain personal data (names, addresses, account references), so issuers SHOULD minimise embedded PII to what the comparison requires, and the party issuing/retaining evidence remains the data controller for it — this profile neither requires nor excuses any particular retention, disclosure or erasure posture under applicable law. Verifiers handle evidence bytes under their own data-protection obligations; `VERIFIED` says nothing about lawfulness of collection.
+- **What binds the executed fields**: the comparison is only as strong as its two signatures. The approver signs the intent; the executor signs the *observed execution record* (the fields as executed, at execution time). The verifier checks both signatures — each against its own pinned trust chain (§4) — and then the field-by-field equality inside those two signed envelopes. Trust in the executor (that its observed record honestly reflects the transaction) is a separate pinning question from trust in the approver, and a deployment that does not pin executors gets exactly that much less: equality of two signed statements, one of which it chose to believe.
 
 ---
 

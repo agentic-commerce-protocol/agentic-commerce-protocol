@@ -30,7 +30,15 @@ table.
   under different nonces.
 - **Decision mapping (CG-DECIDE/1)** — four authorisation decisions instead of
   two; only a failed check may decline, and missing evidence is an allow that
-  carries `unverified: true`.
+  carries `unverified: true`. Consumers may additionally declare verification a
+  hard prerequisite (`requireVerified`), under which every non-`VERIFIED`
+  outcome declines fail-fast — omission can no longer circumvent them.
+- **Review clarifications (PR #330)** — field placement and cardinality (evidence
+  sets for multi-approval purchases), scoped profile names, RFC 8785
+  canonicalisation, resolver SSRF minimums, key-status precedence/mapping and
+  freshness qualification, observed-unspent semantics, prevention-vs-detection
+  wording for single use, consumer authority over composition, expanded privacy
+  (PII) guidance, and the executor-attestation link in the trust chain.
 
 ### Files Updated
 
