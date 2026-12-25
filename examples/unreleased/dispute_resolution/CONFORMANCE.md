@@ -33,3 +33,5 @@ implementation written by someone else is the row that tests the expectations.
 
 A row is added for a report that names all four. A result that differs from the cases is listed as it was reported;
 whether the case or the implementation is wrong is settled in the report's thread, not by removing the row.
+
+Rows reported against the earlier case file (33 cases, sha256 `284db2ec…`) need a rerun against the current file (34 cases; receipt references now use the mandate hashes).

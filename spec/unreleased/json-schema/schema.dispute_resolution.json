@@ -275,6 +275,22 @@
           "type": "string",
           "description": "AP2 checkout_mandate.checkout_hash."
         },
+        "checkout_mandate_hash": {
+          "type": "string",
+          "description": "AP2 closed Checkout Mandate: the hash AP2 requires the Checkout Receipt reference to match. AP2 specification, Dispute: 'This is calculated in the same manner as the `sd_hash` would be.'"
+        },
+        "payment_mandate_hash": {
+          "type": "string",
+          "description": "AP2 closed Payment Mandate: the hash AP2 requires the Payment Receipt reference to match, calculated in the same manner as the `sd_hash` would be."
+        },
+        "closed_checkout_mandate": {
+          "type": "string",
+          "description": "The closed Checkout Mandate (SD-JWT with its disclosures), when the claimant holds it. When present the provider MUST recompute checkout_mandate_hash from it."
+        },
+        "closed_payment_mandate": {
+          "type": "string",
+          "description": "The closed Payment Mandate (SD-JWT with its disclosures), when the claimant holds it. When present the provider MUST recompute payment_mandate_hash from it."
+        },
         "payment_mandate": {
           "type": "object",
           "additionalProperties": true,
@@ -296,7 +312,7 @@
           "properties": {
             "reference": {
               "type": "string",
-              "description": "AP2 checkout receipt reference. MUST equal checkout_hash."
+              "description": "AP2 checkout receipt reference. MUST equal checkout_mandate_hash."
             }
           },
           "required": [
@@ -310,7 +326,7 @@
           "properties": {
             "reference": {
               "type": "string",
-              "description": "AP2 payment receipt reference. MUST equal checkout_hash."
+              "description": "AP2 payment receipt reference. MUST equal payment_mandate_hash."
             }
           },
           "required": [
@@ -345,6 +361,8 @@
         "policy_version",
         "claimant",
         "checkout_hash",
+        "checkout_mandate_hash",
+        "payment_mandate_hash",
         "payment_mandate",
         "checkout_receipt",
         "payment_receipt",
@@ -356,6 +374,8 @@
         "policy_version": "ATDRP-0.1",
         "claimant": "payer",
         "checkout_hash": "h_7f3a",
+        "checkout_mandate_hash": "m_c91e",
+        "payment_mandate_hash": "m_p4b2",
         "payment_mandate": {
           "transaction_id": "h_7f3a",
           "payment_amount": 4500,
@@ -363,12 +383,12 @@
         },
         "checkout_receipt": {
           "status": "success",
-          "reference": "h_7f3a",
+          "reference": "m_c91e",
           "order_id": "ord_1"
         },
         "payment_receipt": {
           "status": "success",
-          "reference": "h_7f3a",
+          "reference": "m_p4b2",
           "payment_id": "pay_1"
         },
         "order": {
@@ -448,6 +468,11 @@
         "policy_version": {
           "type": "string",
           "description": "Policy version applied (e.g. 'ATDRP-0.1')."
+        },
+        "reference_form": {
+          "type": "string",
+          "enum": ["recomputed", "recomputed_issuer_jwt", "stated"],
+          "description": "How the mandate hashes used for the Section 4.4 checks were obtained: recomputed from the closed mandates in the AP2 specification's sd_hash manner, recomputed over the closed mandates' issuer-signed JWT alone (the form the AP2 SDK sample computes), or stated on the record and not recomputed."
         },
         "per_line": {
           "type": "array",

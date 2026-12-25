@@ -21,6 +21,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -31,13 +33,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -98,6 +100,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_other",
       "payee": "merchant_123",
@@ -108,13 +112,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -167,6 +171,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -178,6 +184,77 @@
      "checkout_receipt": {
       "status": "success",
       "reference": "h_other",
+      "iat": 1793491300,
+      "order_id": "ord_abc123"
+     },
+     "payment_receipt": {
+      "status": "success",
+      "reference": "m_p4b2",
+      "iat": 1793491400,
+      "payment_id": "pay_123",
+      "psp_confirmation_id": "psp_123",
+      "network_confirmation_id": "net_123"
+     },
+     "order": {
+      "id": "ord_abc123",
+      "status": "completed",
+      "line_items": [
+       {
+        "id": "line_item_123",
+        "title": "Tee",
+        "quantity": {
+         "ordered": 1,
+         "current": 1,
+         "fulfilled": 1
+        },
+        "subtotal": 330
+       }
+      ],
+      "adjustments": [],
+      "fulfillments": [
+       {
+        "id": "f1",
+        "type": "shipping",
+        "status": "delivered"
+       }
+      ]
+     },
+     "claim": {
+      "line_ids": [
+       "line_item_123"
+      ],
+      "ground": "performance",
+      "statement": "The order was canceled by the merchant and no refund was issued."
+     }
+    }
+   },
+   "expect": {
+    "eligible": false,
+    "not_eligible": "authorization_chain_broken"
+   },
+   "note": "§4.4 checkout receipt reference differs"
+  },
+  {
+   "id": "D1e",
+   "input": {
+    "record": {
+     "dispute_id": "dsp_0001",
+     "policy_version": "ATDRP-0.1",
+     "claimant": "payer",
+     "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
+     "payment_mandate": {
+      "transaction_id": "h_7f3a",
+      "payee": "merchant_123",
+      "payment_amount": 330,
+      "iat": 1793491200,
+      "exp": 1793577599,
+      "execution_date": "2026-11-01"
+     },
+     "checkout_receipt": {
+      "status": "success",
+      "reference": "h_7f3a",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
@@ -226,7 +303,7 @@
     "eligible": false,
     "not_eligible": "authorization_chain_broken"
    },
-   "note": "§4.4 checkout receipt reference differs"
+   "note": "§4.4 receipts reference checkout_hash, not the closed mandate hashes"
   },
   {
    "id": "D1c",
@@ -236,6 +313,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -246,7 +325,7 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
@@ -305,6 +384,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "H_7F3A",
+     "checkout_mandate_hash": "M_C91E",
+     "payment_mandate_hash": "M_P4B2",
      "payment_mandate": {
       "transaction_id": "H_7F3A",
       "payee": "merchant_123",
@@ -315,13 +396,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "H_7F3A",
+      "reference": "M_P4B2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -374,6 +455,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -384,13 +467,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "failed",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -443,6 +526,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -453,13 +538,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -521,6 +606,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -531,13 +618,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -591,6 +678,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -601,13 +690,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -668,6 +757,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -678,13 +769,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -760,6 +851,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -770,13 +863,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -852,6 +945,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -862,13 +957,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -948,6 +1043,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -958,13 +1055,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1025,6 +1122,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1035,13 +1134,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1102,6 +1201,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1112,13 +1213,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1186,6 +1287,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1196,13 +1299,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1268,6 +1371,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1278,13 +1383,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1362,6 +1467,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1372,13 +1479,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1456,6 +1563,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1466,13 +1575,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1550,6 +1659,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1560,13 +1671,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1644,6 +1755,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1654,13 +1767,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1778,6 +1891,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1788,13 +1903,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -1904,6 +2019,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -1914,13 +2031,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2031,6 +2148,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2041,13 +2160,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2158,6 +2277,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2168,13 +2289,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2284,6 +2405,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2294,13 +2417,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2376,6 +2499,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2386,13 +2511,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2462,6 +2587,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2472,13 +2599,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2554,6 +2681,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2564,13 +2693,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2622,6 +2751,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2632,13 +2763,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2742,6 +2873,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2752,13 +2885,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -2867,6 +3000,8 @@
      "policy_version": "ATDRP-0.1",
      "claimant": "payer",
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "payment_mandate": {
       "transaction_id": "h_7f3a",
       "payee": "merchant_123",
@@ -2877,13 +3012,13 @@
      },
      "checkout_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "iat": 1793491300,
       "order_id": "ord_abc123"
      },
      "payment_receipt": {
       "status": "success",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "iat": 1793491400,
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
@@ -3016,10 +3151,12 @@
     "opened_at": "2026-11-12T09:00:00Z",
     "record": {
      "checkout_hash": "h_7f3a",
+     "checkout_mandate_hash": "m_c91e",
+     "payment_mandate_hash": "m_p4b2",
      "checkout_receipt": {
       "iat": 1790000100,
       "order_id": "ord_abc123",
-      "reference": "h_7f3a",
+      "reference": "m_c91e",
       "status": "success"
      },
      "claim": {
@@ -3055,7 +3192,7 @@
       "network_confirmation_id": "net_123",
       "payment_id": "pay_123",
       "psp_confirmation_id": "psp_123",
-      "reference": "h_7f3a",
+      "reference": "m_p4b2",
       "status": "success"
      },
      "policy_version": "ATDRP-0.1"

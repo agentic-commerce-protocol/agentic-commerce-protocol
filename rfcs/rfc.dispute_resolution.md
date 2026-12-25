@@ -151,6 +151,10 @@ binds what the user approved to the checkout.
 | `currency` | string | No | Currency of the payment, ISO 4217, lowercase. When present, every `DisputeAmount` in a determination or settlement on this record uses it; when absent, the provider takes it from the agreed checkout session |
 | `claimant` | string | Yes | `payer` or `merchant` |
 | `checkout_hash` | string | Yes | AP2 `checkout_mandate.checkout_hash` |
+| `checkout_mandate_hash` | string | Yes | Hash of the closed Checkout Mandate (Section 4.4) |
+| `payment_mandate_hash` | string | Yes | Hash of the closed Payment Mandate (Section 4.4) |
+| `closed_checkout_mandate` | string | No | The closed Checkout Mandate, when the claimant holds it |
+| `closed_payment_mandate` | string | No | The closed Payment Mandate, when the claimant holds it |
 | `payment_mandate` | object | Yes | AP2 payment mandate: `transaction_id`, `payee`, `payment_amount`, `iat`, `exp`, `execution_date`, `risk_data` |
 | `checkout_receipt` | object | Yes | AP2 checkout receipt: `status`, `reference`, `iat`, `order_id` |
 | `payment_receipt` | object | Yes | AP2 payment receipt: `status`, `reference`, `iat`, `payment_id`, `psp_confirmation_id`, `network_confirmation_id` |
@@ -163,10 +167,22 @@ binds what the user approved to the checkout.
 `DisputeClaim`: `line_ids` (string[]), `ground` (`scope`, `performance`,
 `intent` or `amount`), `statement` (at most 2000 characters).
 
-The provider **MUST** verify `payment_mandate.transaction_id == checkout_hash`
-and that each receipt's `reference == checkout_hash` before accepting the
-dispute. The comparisons are exact string equality, with no normalization of
-case or encoding. A failed check is returned as `not_eligible: authorization_chain_broken`
+The provider **MUST** verify three things before accepting the dispute:
+
+1. `payment_mandate.transaction_id == checkout_hash`;
+2. `checkout_receipt.reference == checkout_mandate_hash`;
+3. `payment_receipt.reference == payment_mandate_hash`.
+
+The hashes are the ones AP2 names in its Dispute section: "The Checkout Receipt `reference` MUST match the hash of the closed Checkout
+Mandate" and "The Payment Receipt reference MUST match the hash of the closed Payment Mandate", each "calculated in the same manner as the
+`sd_hash` would be". `checkout_hash` is a different value: the hash of the `checkout_jwt` that the Payment Mandate binds to.
+When `closed_checkout_mandate` or `closed_payment_mandate` is present, the provider **MUST** recompute the corresponding hash from it and use
+the recomputed value in place of the stated one. The AP2 specification's sd_hash manner covers the closed mandate with its disclosures;
+the AP2 SDK sample at `e1ea56d` hashes the closed mandate's issuer-signed JWT alone (AP2 issue 405, open pull request 406).
+The recomputed value is the one of these two forms that the receipt `reference` matches; if it matches neither, the check fails. When only a
+hash is present, the provider uses it and records that it was stated, not recomputed. The decision output carries this as the optional
+`reference_form`: `recomputed` (sd_hash manner), `recomputed_issuer_jwt` (issuer-signed JWT alone) or `stated`.
+The comparisons are exact string equality, with no normalization of case or encoding. A failed check is returned as `not_eligible: authorization_chain_broken`
 and the parties are directed to the network fraud process.
 
 ### 4.4a UserApproval
@@ -202,6 +218,7 @@ type `dispute` (Section 6).
 | `dispute_id` | string | Yes | The dispute resolved |
 | `policy_version` | string | Yes | Policy version applied |
 | `per_line` | DisputeDeterminationLine[] | Yes | `line_id`, `outcome` (`uphold` or `overturn`), `amount`, `reasons[]` |
+| `reference_form` | string | No | How the Section 4.4 mandate hashes were obtained: `recomputed`, `recomputed_issuer_jwt` or `stated` |
 | `factors` | object | Yes | `mandate_scope`, `intent_fidelity`, `merchant_performance`, `adjustments_already_made`, `agent_platform_conduct` |
 | `prohibited_screened` | boolean | Yes | Provider screened for and excluded prohibited considerations |
 | `drafted_by` | string | No | Disclosure of AI assistance (Section 7.7) |
@@ -651,6 +668,7 @@ These points are underspecified in SEP #303. This RFC does not decide them.
 - **2026-10-24**: Section 7.4a requirement 5: a ledger-based pack SHOULD declare its maximum anchor interval, and observed gaps longer than declared are a finding (from nmatt1 in AP2#338); the provider may also apply a stricter policy ceiling of its own (from giskard09 in AP2#338).
 - **2026-10-23**: Section 7.4a requirement 5: a ledger-based pack names its time anchor (digest, mechanism, proof, where the anchored set is recomputed); records after the last anchor are unanchored; an anchor attests existence, not truth (from nmatt1 and Tetsurohhori in AP2#338).
 - **2026-11-02**: Section 7.4a requirement 6: delivery receipts (signed request and response digests) weigh against a non-delivery or wrong-content claim only when countersigned by the buyer and matching the presented bytes; a seller-only receipt decides nothing; small-order keys are rejected (from hheskihoran in #304; vectors in inamprotocol/inam-protocol `interop/delivery`).
+- **2026-12-25**: Section 4.4: receipt `reference` is checked against the hash of the closed Checkout Mandate and of the closed Payment Mandate (new required `checkout_mandate_hash`, `payment_mandate_hash`; optional closed mandates and `reference_form`), as AP2's Dispute section states; `checkout_hash` remains the check for `transaction_id` (from StevenMih's report in #316). Conformance cases 34 (new D1e).
 - **2026-11-22**: Section 7.4a: row for an anchor whose time-stamp authority signature was not verified under a provider-chosen certificate (attests no time, even when `valid: true`); requirement 1 names the certificate; field names follow the receipt's nested members; the determination records `tsa_cert_sha256` (ap2-evidence-pack 1.10.0; from robertolocatelli81-dev in #304).
 - **2026-11-22**: Section 7.4a requirement 7: order-placement evidence names its execution record by reference and committed hash, or `none`; `none` is a claim checked and recorded separately from its outcome; a link written after the dispute opened weighs as the presenter's statement (from Flyingmiata-droid and zambodotdev in #304).
 - **2026-11-23**: Section 5.4 optional settlement stage before a determination, on the same record; Section 4.6 `DisputeSettlement` and the `Adjustment.dispute_settlement` property; a settlement records no finding and is never presented as a determination; both acceptances name the same terms digest; declines and confidential limits are kept from a later determination; fee disposition in Section 7.6, clocks in Section 7.5, settlement share in Section 7.10 (from trucehq in #304).

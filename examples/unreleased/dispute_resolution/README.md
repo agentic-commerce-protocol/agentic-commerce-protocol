@@ -1,6 +1,6 @@
 # dispute_resolution conformance cases
 
-`conformance_cases.json` holds 33 cases for the dispute_resolution extension (`rfcs/rfc.dispute_resolution.md`).
+`conformance_cases.json` holds 34 cases for the dispute_resolution extension (`rfcs/rfc.dispute_resolution.md`).
 Each case is an input a provider receives and what a provider following the RFC decides. They are for implementers to
 run their own provider logic against. `scripts/validate-consistency.js` checks that every input is valid under
 `schema.dispute_resolution.json`. It does not check the decisions, which need an implementation.
