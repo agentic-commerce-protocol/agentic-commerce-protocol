@@ -181,7 +181,7 @@ the recomputed value in place of the stated one. The AP2 specification's sd_hash
 the AP2 SDK sample at `e1ea56d` hashes the closed mandate's issuer-signed JWT alone (AP2 issue 405, open pull request 406).
 The recomputed value is the one of these two forms that the receipt `reference` matches; if it matches neither, the check fails. When only a
 hash is present, the provider uses it and records that it was stated, not recomputed. The decision output carries this as the optional
-`reference_form`: `recomputed` (sd_hash manner), `recomputed_issuer_jwt` (issuer-signed JWT alone) or `stated`.
+`reference_form`: `sdk` (issuer-signed JWT alone), `earlier` (sd_hash manner) or `stated`.
 The comparisons are exact string equality, with no normalization of case or encoding. A failed check is returned as `not_eligible: authorization_chain_broken`
 and the parties are directed to the network fraud process.
 
@@ -218,7 +218,7 @@ type `dispute` (Section 6).
 | `dispute_id` | string | Yes | The dispute resolved |
 | `policy_version` | string | Yes | Policy version applied |
 | `per_line` | DisputeDeterminationLine[] | Yes | `line_id`, `outcome` (`uphold` or `overturn`), `amount`, `reasons[]` |
-| `reference_form` | string | No | How the Section 4.4 mandate hashes were obtained: `recomputed`, `recomputed_issuer_jwt` or `stated` |
+| `reference_form` | string | No | How the Section 4.4 mandate hashes were obtained: `sdk`, `earlier` or `stated` |
 | `factors` | object | Yes | `mandate_scope`, `intent_fidelity`, `merchant_performance`, `adjustments_already_made`, `agent_platform_conduct` |
 | `prohibited_screened` | boolean | Yes | Provider screened for and excluded prohibited considerations |
 | `drafted_by` | string | No | Disclosure of AI assistance (Section 7.7) |

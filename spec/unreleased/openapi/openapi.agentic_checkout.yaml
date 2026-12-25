@@ -3110,10 +3110,10 @@ components:
         reference_form:
           type: string
           enum:
-            - recomputed
-            - recomputed_issuer_jwt
+            - sdk
+            - earlier
             - stated
-          description: "How the mandate hashes used for the Section 4.4 checks were obtained: recomputed from the closed mandates in the AP2 specification's sd_hash manner, recomputed over the closed mandates' issuer-signed JWT alone (the form the AP2 SDK sample computes), or stated on the record and not recomputed."
+          description: "How the mandate hashes used for the Section 4.4 checks were obtained: `sdk` = recomputed over the closed mandates' issuer-signed JWT alone (the form the AP2 SDK sample computes); `earlier` = recomputed from the closed mandates in the AP2 specification's sd_hash manner; `stated` = stated on the record and not recomputed."
         per_line:
           type: array
           items:
