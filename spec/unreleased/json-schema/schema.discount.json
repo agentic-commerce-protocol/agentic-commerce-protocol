@@ -295,7 +295,7 @@
       "description": "Checkout session extended with discount capability.",
       "allOf": [
         {
-          "$ref": "schema.agentic_checkout.json#/$defs/CheckoutSessionBase"
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/CheckoutSessionBase"
         },
         {
           "type": "object",
@@ -346,7 +346,7 @@
       "description": "Checkout session create request extended with discount codes.",
       "allOf": [
         {
-          "$ref": "schema.agentic_checkout.json#/$defs/CheckoutSessionCreateRequest"
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/CheckoutSessionCreateRequest"
         },
         {
           "type": "object",
@@ -380,7 +380,7 @@
       "description": "Checkout session update request extended with discount codes.",
       "allOf": [
         {
-          "$ref": "schema.agentic_checkout.json#/$defs/CheckoutSessionUpdateRequest"
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/CheckoutSessionUpdateRequest"
         },
         {
           "type": "object",
