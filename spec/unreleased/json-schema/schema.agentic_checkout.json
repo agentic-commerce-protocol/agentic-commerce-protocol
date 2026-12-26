@@ -1785,8 +1785,8 @@
         "latest"
       ],
       "example": {
-        "earliest": "2026-02-15",
-        "latest": "2026-02-20"
+        "earliest": "2026-02-15T00:00:00Z",
+        "latest": "2026-02-20T00:00:00Z"
       }
     },
     "OrderConfirmation": {
@@ -1817,9 +1817,9 @@
         }
       },
       "example": {
-        "order_id": "ord_abc123",
-        "order_number": "12345",
-        "confirmation_url": "https://example.com/orders/ord_abc123"
+        "confirmation_number": "12345",
+        "confirmation_email_sent": true,
+        "receipt_url": "https://example.com/orders/ord_abc123"
       }
     },
     "SupportInfo": {
@@ -1849,7 +1849,7 @@
       "example": {
         "email": "support@example.com",
         "phone": "+1-800-555-0123",
-        "url": "https://example.com/support"
+        "help_center_url": "https://example.com/support"
       }
     },
     "MessageInfo": {
@@ -3755,7 +3755,7 @@
         "reason_code"
       ],
       "example": {
-        "reason_code": "buyer_initiated",
+        "reason_code": "other",
         "trace_summary": "Customer requested to complete checkout",
         "metadata": {}
       }
@@ -3770,7 +3770,7 @@
       },
       "example": {
         "intent_trace": {
-          "reason_code": "buyer_cancelled",
+          "reason_code": "other",
           "trace_summary": "Customer decided not to purchase"
         }
       }
