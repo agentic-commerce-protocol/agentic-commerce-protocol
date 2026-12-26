@@ -12,6 +12,7 @@ This directory contains automated validation scripts that ensure consistency acr
 - Valid JSON syntax
 - Proper JSON Schema structure
 - Required `$schema` field
+- In `pnpm run validate:all`, unreleased bundles register by `$id` before Ajv 2020 compiles every entry in `$defs`. This catches broken cross-file references even when no example uses the definition.
 
 ### ✅ OpenAPI Syntax  
 - Valid YAML syntax

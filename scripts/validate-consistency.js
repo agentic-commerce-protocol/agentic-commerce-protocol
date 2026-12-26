@@ -13,11 +13,13 @@
  * 7. All data models in unreleased JSON schemas have at least one example
  * 8. All fields in unreleased OpenAPI schemas have descriptions
  * 9. All schemas in unreleased OpenAPI specs have at least one example
+ * 10. Unreleased JSON Schema definitions compile together by $id
  */
 
 const fs = require('fs');
 const path = require('path');
 const Ajv = require('ajv');
+const Ajv2020 = require('ajv/dist/2020');
 const addFormats = require('ajv-formats');
 const yaml = require('js-yaml');
 
@@ -160,6 +162,37 @@ function validateJsonSchemaSyntax() {
       }
     });
   });
+}
+
+// Bundle roots can compile without ever visiting the schemas under $defs.
+// Register every unreleased bundle by $id before compiling any definition.
+function validateUnreleasedDefinitions() {
+  const ajv = new Ajv2020({ strict: false });
+  addFormats(ajv);
+  const bundles = [];
+  for (const spec of getJsonSchemaFiles('unreleased')) {
+    const file = path.join(__dirname, '..', 'spec', 'unreleased', 'json-schema', `schema.${spec}.json`);
+    try {
+      const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!schema.$id) throw new Error('Missing $id');
+      ajv.addSchema(schema);
+      bundles.push(schema);
+    } catch (err) {
+      error(`Cannot register unreleased/${spec}: ${err.message}`);
+    }
+  }
+
+  for (const schema of bundles) {
+    for (const name of Object.keys(schema.$defs || {})) {
+      const token = encodeURIComponent(name.replace(/~/g, '~0').replace(/\//g, '~1'));
+      const ref = `${schema.$id}#/$defs/${token}`;
+      try {
+        ajv.compile({ $ref: ref });
+      } catch (err) {
+        error(`Cannot compile ${ref}: ${err.message}`);
+      }
+    }
+  }
 }
 
 // 2. Validate OpenAPI Syntax
@@ -645,6 +678,7 @@ console.log('🔍 Starting Comprehensive Consistency Validation\n');
 console.log('='.repeat(60));
 
 validateJsonSchemaSyntax();
+validateUnreleasedDefinitions();
 validateOpenApiSyntax();
 checkProhibitedSchemas();
 validateFieldTypes();

@@ -16,12 +16,12 @@
         "line_items": {
           "type": "array",
           "items": {
-            "$ref": "schema.agentic_checkout.json#/$defs/LineItem"
+            "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/LineItem"
           },
           "description": "Cart line items. Same structure as checkout line items."
         },
         "buyer": {
-          "$ref": "schema.agentic_checkout.json#/$defs/Buyer",
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Buyer",
           "description": "Buyer information, if provided."
         },
         "currency": {
@@ -31,7 +31,7 @@
         "totals": {
           "type": "array",
           "items": {
-            "$ref": "schema.agentic_checkout.json#/$defs/Total"
+            "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Total"
           },
           "description": "Estimated cost breakdown. May be partial (e.g., tax omitted if address is unknown). Totals are estimates until checkout."
         },
@@ -39,9 +39,9 @@
           "type": "array",
           "items": {
             "oneOf": [
-              { "$ref": "schema.agentic_checkout.json#/$defs/MessageInfo" },
-              { "$ref": "schema.agentic_checkout.json#/$defs/MessageWarning" },
-              { "$ref": "schema.agentic_checkout.json#/$defs/MessageError" }
+              { "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/MessageInfo" },
+              { "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/MessageWarning" },
+              { "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/MessageError" }
             ]
           },
           "description": "Validation messages, warnings, or informational notices (e.g., low stock, price changes)."
@@ -92,13 +92,13 @@
         "line_items": {
           "type": "array",
           "items": {
-            "$ref": "schema.agentic_checkout.json#/$defs/Item"
+            "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Item"
           },
           "minItems": 1,
           "description": "Items to add to the cart."
         },
         "buyer": {
-          "$ref": "schema.agentic_checkout.json#/$defs/Buyer",
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Buyer",
           "description": "Buyer information for personalized estimates."
         },
         "locale": {
@@ -126,13 +126,13 @@
         "line_items": {
           "type": "array",
           "items": {
-            "$ref": "schema.agentic_checkout.json#/$defs/Item"
+            "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Item"
           },
           "minItems": 1,
           "description": "Complete list of items (replaces existing cart contents)."
         },
         "buyer": {
-          "$ref": "schema.agentic_checkout.json#/$defs/Buyer",
+          "$ref": "https://example.com/schemas/agentic-checkout/bundle.schema.json#/$defs/Buyer",
           "description": "Updated buyer information."
         }
       },
