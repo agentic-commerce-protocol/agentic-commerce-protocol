@@ -367,6 +367,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+              examples:
+                session_completed:
+                  summary: The session was completed, an order exists
+                  value:
+                    type: invalid_request
+                    code: session_completed
+                    message: The session was already completed
+                session_canceled:
+                  summary: The session was canceled before, there is no order
+                  value:
+                    type: invalid_request
+                    code: session_canceled
+                    message: The session was already canceled
         "409":
           $ref: "#/components/responses/IdempotencyInFlight"
         "422":
