@@ -3,7 +3,18 @@
     "currency": "usd",
     "line_items": [
       {
-        "id": "item_123"
+        "id": "item_123",
+        "url": "https://merchant.example.com/products/wireless-headphones",
+        "suggested_price": {
+          "amount": 7999,
+          "source": {
+            "feed_id": "feed_8f3K2x",
+            "channel": "feed_api",
+            "feed_update_id": "upd_7kQ9mR",
+            "updated_at": "2026-05-20T14:30:01Z"
+          },
+          "observed_at": "2026-05-20T14:35:00Z"
+        }
       }
     ],
     "capabilities": {
@@ -256,6 +267,20 @@
         ]
       }
     ],
+    "marketing_consent_options": [
+      {
+        "channel": "email",
+        "display_text": "Promotional emails, product launches, and exclusive offers",
+        "privacy_policy_url": "https://www.testshop.com/privacy",
+        "is_subscribed": false
+      },
+      {
+        "channel": "sms",
+        "display_text": "Order updates and exclusive deals via text message",
+        "privacy_policy_url": "https://www.testshop.com/privacy",
+        "is_subscribed": false
+      }
+    ],
     "messages": [],
     "links": [
       {
@@ -418,6 +443,11 @@
       "email": "johnsmith@mail.com",
       "phone_number": "15552003434"
     },
+    "fulfillment_details": {
+      "name": "John Smith",
+      "phone_number": "15559876543",
+      "email": "john.smith.new@mail.com"
+    },
     "payment_data": {
       "handler_id": "card_tokenized",
       "instrument": {
@@ -437,7 +467,17 @@
         "postal_code": "94131"
       }
     },
-    "order_notes": "Please ring doorbell twice. Leave with neighbor at #12 if no answer."
+    "order_notes": "Please ring doorbell twice. Leave with neighbor at #12 if no answer.",
+    "marketing_consents": [
+      {
+        "channel": "email",
+        "opted_in": true
+      },
+      {
+        "channel": "sms",
+        "opted_in": false
+      }
+    ]
   },
   "complete_checkout_session_request_seller_backed": {
     "buyer": {

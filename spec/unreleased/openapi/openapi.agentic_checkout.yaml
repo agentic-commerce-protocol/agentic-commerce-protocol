@@ -988,6 +988,58 @@ components:
         providers:
           - stripe
           - adyen
+    PriceSource:
+      type: object
+      additionalProperties: false
+      description: Structured provenance describing where the agent obtained a price. Connects to the Feed API identifiers for protocol-level verification.
+      properties:
+        feed_id:
+          type: string
+          description: Identifier of the product feed from which the price was obtained.
+        channel:
+          type: string
+          description: Feed update channel through which the data was published. Known values include api, file, and partner_platform.
+        feed_update_id:
+          type: string
+          description: Version identifier of the specific feed update that contained this price. Corresponds to the feed_update_id returned by PATCH /feeds/{id}/products.
+        updated_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp of the feed update from which the price was observed.
+      required:
+        - feed_id
+      example:
+        feed_id: feed_8f3K2x
+        channel: feed_api
+        feed_update_id: upd_7kQ9mR
+        updated_at: "2026-05-20T14:30:01Z"
+    SuggestedPrice:
+      type: object
+      additionalProperties: false
+      description: Agent-provided price expectation with provenance. Allows the agent to communicate the price it displayed to the buyer, along with the catalog source and observation timestamp. The seller uses this information to verify the price origin and decide whether to honor it.
+      properties:
+        amount:
+          type: integer
+          description: Suggested price per unit in minor currency units (e.g. 100 cents for $1.00 or 100 for yen 100). This is the price the agent displayed to the buyer.
+        source:
+          $ref: "#/components/schemas/PriceSource"
+          description: Structured provenance describing the catalog source where the agent obtained this price.
+        observed_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp when the agent last observed this price from the source.
+      required:
+        - amount
+        - source
+        - observed_at
+      example:
+        amount: 5999
+        source:
+          feed_id: feed_8f3K2x
+          channel: feed_api
+          feed_update_id: upd_7kQ9mR
+          updated_at: "2026-05-20T14:30:01Z"
+        observed_at: "2026-05-20T14:35:00Z"
     Item:
       type: object
       additionalProperties: false
@@ -1001,12 +1053,20 @@ components:
         unit_amount:
           type: integer
           description: Price per unit in minor currency units (e.g. 100 cents for $1.00 or 100 for ¥100)
+        suggested_price:
+          $ref: "#/components/schemas/SuggestedPrice"
+          description: Agent-provided price expectation with catalog source provenance. When present, it is RECOMMENDED that the seller verify the source and honor this price if it falls within the seller's acceptable time window.
+        url:
+          type: string
+          format: uri
+          description: Product page URL for this item. When present, sellers MAY use it to resolve the specific product the line item refers to (for example, to disambiguate when the same item identifier or SKU is cross-listed across multiple brands or storefronts under a single seller account).
       required:
         - id
       example:
         id: item_123
         name: Wireless Headphones
         unit_amount: 7999
+        url: https://merchant.example.com/products/wireless-headphones
       description: A purchasable item with variant options (e.g., size, color) and quantity
     Disclosure:
       type: object
@@ -1022,10 +1082,18 @@ components:
           enum:
             - plain
             - markdown
-          description: Format of the disclosure content
+          description: >-
+            Format of the disclosure content. When set to 'markdown', content
+            MUST conform to CommonMark (https://spec.commonmark.org/0.31.2/).
+            Raw HTML elements MUST NOT be included. When set to 'plain', content
+            is plain text with no formatting.
         content:
           type: string
-          description: The disclosure text content
+          description: >-
+            The disclosure text content. When content_type is 'markdown', this
+            MUST be valid CommonMark with no raw HTML. Agents MUST render using
+            a CommonMark-compliant parser with raw HTML output disabled or
+            sanitized.
       required:
         - type
         - content_type
@@ -1733,18 +1801,26 @@ components:
           enum:
             - plain
             - markdown
-          description: Format of the message content
+          description: >-
+            Format of the message content. When set to 'markdown', content MUST
+            conform to CommonMark (https://spec.commonmark.org/0.31.2/). Raw
+            HTML elements MUST NOT be included. When set to 'plain', content is
+            plain text with no formatting.
         content:
           type: string
-          description: Informational message text
+          description: >-
+            Informational message text. When content_type is 'markdown', this
+            MUST be valid CommonMark with no raw HTML. Agents MUST render using
+            a CommonMark-compliant parser with raw HTML output disabled or
+            sanitized.
       required:
         - type
         - content_type
         - content
       example:
-        id: msg_info_01
-        message: Free shipping on orders over $50
-        display_context: banner
+        type: info
+        content_type: plain
+        content: Free shipping on orders over $50
       description: Informational message to display to the buyer during checkout
     MessageWarning:
       type: object
@@ -1796,19 +1872,29 @@ components:
           enum:
             - plain
             - markdown
-          description: Format of the warning message content
+          description: >-
+            Format of the warning message content. When set to 'markdown',
+            content MUST conform to CommonMark
+            (https://spec.commonmark.org/0.31.2/). Raw HTML elements MUST NOT
+            be included. When set to 'plain', content is plain text with no
+            formatting.
         content:
           type: string
-          description: Warning message text
+          description: >-
+            Warning message text. When content_type is 'markdown', this MUST be
+            valid CommonMark with no raw HTML. Agents MUST render using a
+            CommonMark-compliant parser with raw HTML output disabled or
+            sanitized.
       required:
         - type
         - code
         - content_type
         - content
       example:
-        id: msg_warn_01
-        message: Only 2 items left in stock
+        type: warning
         code: low_stock
+        content_type: plain
+        content: Only 2 items left in stock
         param: $.items[0]
       description: Warning message to display to the buyer during checkout (non-blocking)
     MessageError:
@@ -1877,19 +1963,28 @@ components:
           enum:
             - plain
             - markdown
-          description: Format of the error message content
+          description: >-
+            Format of the error message content. When set to 'markdown', content
+            MUST conform to CommonMark (https://spec.commonmark.org/0.31.2/).
+            Raw HTML elements MUST NOT be included. When set to 'plain', content
+            is plain text with no formatting.
         content:
           type: string
-          description: Error message text
+          description: >-
+            Error message text. When content_type is 'markdown', this MUST be
+            valid CommonMark with no raw HTML. Agents MUST render using a
+            CommonMark-compliant parser with raw HTML output disabled or
+            sanitized.
       required:
         - type
         - code
         - content_type
         - content
       example:
-        id: msg_err_01
-        message: Invalid email address format
+        type: error
         code: invalid
+        content_type: plain
+        content: Invalid email address format
         param: $.buyer.email
     GiftWrap:
       type: object
@@ -2153,15 +2248,7 @@ components:
           description: Permanent URL where the customer can view order details
         status:
           type: string
-          enum:
-            - created
-            - confirmed
-            - manual_review
-            - processing
-            - shipped
-            - delivered
-            - canceled
-          description: Order-level status. Can be derived from line item and fulfillment statuses.
+          description: "Order-level status. Implementations MUST accept unrecognized values gracefully. Defined values: 'created', 'confirmed', 'manual_review', 'processing', 'shipped', 'completed', 'canceled'. 'completed' means all items have been delivered/received regardless of fulfillment method. Distinct from LineItem.status 'fulfilled', which indicates the seller has dispatched the item."
         estimated_delivery:
           $ref: "#/components/schemas/EstimatedDelivery"
         confirmation:
@@ -2240,44 +2327,44 @@ components:
           description: Optional line-item level totals breakdown using the same Total schema as checkout. Merchants who can provide richer breakdowns MAY use this alongside or instead of unit_price/subtotal.
         status:
           type: string
-          enum:
-            - processing
-            - partial
-            - shipped
-            - delivered
-            - canceled
-          description: "Derived: processing if shipped=0, partial if 0<shipped<ordered, shipped if shipped=ordered"
+          description: "Derived from quantity fields. Implementations MUST accept unrecognized values gracefully. Defined values: 'processing', 'partial', 'fulfilled', 'removed'. Rules: 'removed' if current==0, 'fulfilled' if fulfilled==current, 'partial' if 0<fulfilled<current, 'processing' otherwise."
       required:
         - id
         - title
         - quantity
       example:
         id: oli_001
-        line_item_id: item_001
+        title: Running Shoes
         status: fulfilled
         quantity:
           ordered: 2
+          current: 2
           fulfilled: 2
     OrderLineItemQuantity:
       type: object
       additionalProperties: false
-      description: Quantity tracking for an order line item. 'shipped' is optional and defaults to 0.
+      description: "Quantity tracking for an order line item. Uses a 3-field model: ordered (original), current (active after cancellations/returns), fulfilled (completed)."
       properties:
         ordered:
           type: integer
           minimum: 1
-          description: How many the customer ordered
-        shipped:
+          description: Quantity originally ordered by the customer
+        current:
           type: integer
           minimum: 0
-          description: How many have been handed to carrier (optional, default 0)
+          description: Current active quantity on the order. May be less than ordered due to cancellations or returns. A value of 0 means the line item has been fully removed.
+        fulfilled:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Quantity that has been fulfilled (shipped, picked up, or digitally delivered). Applies to all fulfillment types, not just shipping.
       required:
         - ordered
+        - current
       example:
-        ordered: 2
+        ordered: 3
+        current: 3
         fulfilled: 2
-        cancelled: 0
-        returned: 0
     LineItemReference:
       type: object
       additionalProperties: false
@@ -2313,18 +2400,8 @@ components:
           description: Fulfillment method type
         status:
           type: string
-          enum:
-            - pending
-            - processing
-            - shipped
-            - in_transit
-            - out_for_delivery
-            - ready_for_pickup
-            - delivered
-            - failed
-            - canceled
           description: |
-            Current fulfillment status. Not all statuses apply to all types:
+            Current fulfillment status. Implementations MUST accept unrecognized values gracefully. Defined values: 'pending', 'processing', 'shipped', 'in_transit', 'out_for_delivery', 'ready_for_pickup', 'delivered', 'failed', 'canceled'. Not all statuses apply to all types:
             - shipping: pending, processing, shipped, in_transit, out_for_delivery, delivered, failed, canceled
             - pickup: pending, processing, ready_for_pickup, delivered, failed, canceled
             - digital: pending, processing, delivered, failed, canceled
@@ -2390,16 +2467,7 @@ components:
           description: Event identifier
         type:
           type: string
-          enum:
-            - processing
-            - shipped
-            - in_transit
-            - out_for_delivery
-            - ready_for_pickup
-            - delivered
-            - failed_attempt
-            - returned
-          description: Event type
+          description: "Event type. Implementations MUST accept unrecognized values gracefully. Defined values: 'processing', 'shipped', 'in_transit', 'out_for_delivery', 'ready_for_pickup', 'delivered', 'failed_attempt', 'returned_to_sender', 'canceled', 'undeliverable'. 'out_for_delivery' and 'ready_for_pickup' are ACP extensions for richer agent experiences."
         occurred_at:
           type: string
           format: date-time
@@ -2428,27 +2496,14 @@ components:
           description: Adjustment identifier
         type:
           type: string
-          enum:
-            - refund
-            - partial_refund
-            - store_credit
-            - return
-            - exchange
-            - cancellation
-            - dispute
-            - chargeback
-          description: Type of adjustment
+          description: "Type of adjustment. Implementations MUST accept unrecognized values gracefully. Defined values: 'refund', 'credit', 'return', 'exchange', 'price_adjustment', 'cancellation', 'dispute'. Use 'refund' for both full and partial refunds (distinguish by amount). 'credit' replaces 'store_credit'. 'dispute' covers chargebacks."
         occurred_at:
           type: string
           format: date-time
           description: RFC 3339 timestamp when this adjustment occurred
         status:
           type: string
-          enum:
-            - pending
-            - completed
-            - failed
-          description: Adjustment status
+          description: "Adjustment status. Implementations MUST accept unrecognized values gracefully. Defined values: 'pending', 'completed', 'failed'."
         line_items:
           type: array
           items:
@@ -2718,6 +2773,60 @@ components:
         instruments: []
         handlers: []
       description: Payment configuration returned by the seller including accepted methods and handlers
+    MarketingConsentOption:
+      description: Seller-declared marketing consent option that specifies an available channel for which the seller must obtain the buyer's consent before sending marketing content
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          type: string
+          description: Channel for marketing consent.
+          examples:
+            - email
+            - sms
+            - whatsapp
+        display_text:
+          type: string
+          description: "What the buyer is consenting to receive, e.g., 'promotional emails, product launches, and exclusive offers'. Agents MAY use this to compose their own consent prompt."
+        privacy_policy_url:
+          type: string
+          format: uri
+          description: URL to the seller's privacy policy governing use of the buyer's contact information for marketing.
+        is_subscribed:
+          type: boolean
+          description: Whether the buyer is currently subscribed to marketing via this
+            channel. When true, agents SHOULD render the consent checkbox as pre-checked.
+            Defaults to false if omitted.
+      required:
+        - channel
+        - display_text
+        - privacy_policy_url
+      example:
+        channel: email
+        display_text: "Promotional emails, product launches, and exclusive offers"
+        privacy_policy_url: "https://www.example.com/privacy"
+        is_subscribed: false
+    MarketingConsent:
+      description: Buyer's marketing consent decision for a specific channel submitted at checkout completion
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          type: string
+          description: Channel matching the consent option channel.
+          examples:
+            - email
+            - sms
+            - whatsapp
+        opted_in:
+          type: boolean
+          description: Whether the buyer consented to receive marketing via this channel.
+      required:
+        - channel
+        - opted_in
+      example:
+        channel: email
+        opted_in: true
     CheckoutSessionBase:
       type: object
       additionalProperties: false
@@ -2838,6 +2947,11 @@ components:
           type: string
           format: date-time
           description: RFC 3339 timestamp when the quote expires
+        marketing_consent_options:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketingConsentOption"
+          description: "Marketing consent options the seller offers. When present, the agent SHOULD display these to the buyer before checkout completion. Agents MAY selectively surface a subset of options; options not surfaced MUST be omitted from marketing_consents. When absent, the agent MUST NOT surface any marketing consent UI. An empty array is equivalent to absent."
         discounts:
           $ref: "#/components/schemas/DiscountsResponse"
           description: "Discount extension: submitted codes and applied discounts. Present when the 'discount' extension is active."
@@ -3038,6 +3152,9 @@ components:
       properties:
         buyer:
           $ref: "#/components/schemas/Buyer"
+        fulfillment_details:
+          $ref: "#/components/schemas/FulfillmentDetails"
+          description: "Final fulfillment contact and address details. When present, the seller MUST apply these updates before processing payment."
         payment_data:
           $ref: "#/components/schemas/PaymentData"
         authentication_result:
@@ -3046,6 +3163,11 @@ components:
           $ref: "#/components/schemas/AffiliateAttribution"
         risk_signals:
           $ref: "#/components/schemas/RiskSignals"
+        marketing_consents:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketingConsent"
+          description: "Buyer's marketing consent decisions. Agents SHOULD include an entry for each consent option surfaced to the buyer. Options not surfaced MUST be omitted -- omission preserves existing subscription state. Sellers SHOULD ignore entries in marketing_consents that do not correspond to a channel in marketing_consent_options."
       required:
         - payment_data
       example:
@@ -3255,7 +3377,7 @@ components:
         - reason_code
       example:
         reason_code: buyer_initiated
-        description: Customer requested to complete checkout
+        trace_summary: Customer requested to complete checkout
         metadata: {}
       description: Structured reason for why a buyer action was taken, used for analytics and debugging
     CancelSessionRequest:
@@ -3266,7 +3388,7 @@ components:
       example:
         intent_trace:
           reason_code: buyer_cancelled
-          description: Customer decided not to purchase
+          trace_summary: Customer decided not to purchase
       description: Request to cancel a checkout session
     Error:
       type: object
