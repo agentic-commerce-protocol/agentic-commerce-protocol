@@ -10,8 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const SwaggerParser = require('@apidevtools/swagger-parser');
-
-const VERSIONS = ['2025-09-29', '2025-12-12', '2026-01-16', '2026-01-30', 'unreleased'];
+const { VERSIONS } = require('./versions');
 
 function getOpenApiFiles(version) {
   const openApiDir = path.join(__dirname, '..', 'spec', version, 'openapi');

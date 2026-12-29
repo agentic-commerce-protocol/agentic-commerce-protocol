@@ -19,7 +19,7 @@ This directory contains automated validation scripts that ensure consistency acr
 - Required fields (openapi, info, paths)
 
 ### ✅ OpenAPI semantic validation
-- [`validate-openapi.js`](validate-openapi.js) uses [`@apidevtools/swagger-parser`](https://github.com/APIDevTools/swagger-parser) to validate and dereference each `openapi.*.yaml` under every dated `spec/<version>/openapi/` directory
+- [`validate-openapi.js`](validate-openapi.js) uses [`@apidevtools/swagger-parser`](https://github.com/APIDevTools/swagger-parser) to validate and dereference each `openapi.*.yaml` under `spec/<version>/openapi/`
 - Catches invalid references and structural issues beyond the YAML-level checks in `validate-consistency.js`
 
 ### ✅ Prohibited Schemas
@@ -80,9 +80,7 @@ The PR will:
 
 ## Adding New Validations
 
-Edit `scripts/validate-consistency.js` for cross-spec and documentation rules, or `scripts/validate-openapi.js` for OpenAPI-only semantic checks.
-
-Edit `scripts/validate-consistency.js` to add new validation rules:
+Edit `scripts/validate-openapi.js` for OpenAPI-only semantic checks, or `scripts/validate-consistency.js` to add other validation rules:
 
 ```javascript
 // Example: Add architectural constraints
@@ -95,6 +93,10 @@ const CRITICAL_FIELDS = [
   'field_name', 'another_field'
 ];
 ```
+
+## Adding a Spec Version
+
+Both validators read their version list from [`versions.js`](versions.js), which discovers every dated `spec/<YYYY-MM-DD>/` directory plus `spec/unreleased/`. A new release needs no script change.
 
 ## Error Categories
 
