@@ -181,6 +181,7 @@ Exactly **one** credential type is supported today: **card**.
 - `type` ∈ `invalid_request`, `rate_limit_exceeded`, `processing_error`, `service_unavailable`
 - `code` ∈ `invalid_card`, `duplicate_request`, `idempotency_conflict`, `idempotency_key_required`, `idempotency_in_flight`
 - `param` **SHOULD** be an RFC 9535 JSONPath (when applicable).
+- `retry_after` (optional) is the number of seconds to wait before retrying. When the server sends a `Retry-After` header, it **SHOULD** set `retry_after` to the same value.
 
 ---
 
@@ -245,10 +246,13 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
   {
     "type": "invalid_request",
     "code": "idempotency_in_flight",
-    "message": "A request with this Idempotency-Key is currently being processed"
+    "message": "A request with this Idempotency-Key is currently being processed",
+    "retry_after": 1
   }
   ```
   Servers **SHOULD** include a `Retry-After` header (in seconds).
+  A server that sends `Retry-After` **SHOULD** also set `retry_after` in the error body to the same value, so that bindings without HTTP headers (such as MCP) can carry it.
+  If both are present, clients **SHOULD** use the header.
 
 ### 5.5 Server Error Caching
 
@@ -400,5 +404,6 @@ All idempotency errors use `type: "invalid_request"` and the following codes:
 
 ## 10. Change Log
 
+- **Unreleased**: Added optional `retry_after` (integer seconds) to `Error`, set alongside the `Retry-After` header so that bindings without HTTP headers can carry the retry delay.
 - **Unreleased**: Rewrote §5 (Idempotency & Retries) with full normative rules: mandatory `Idempotency-Key` on all POST requests, request equivalence semantics, replay behavior with `Idempotent-Replayed` header, IETF-aligned error codes (`idempotency_key_required`, `idempotency_conflict`, `idempotency_in_flight`), 5xx caching prohibition, and 24-hour key retention. Added `idempotency_key_required` and `idempotency_in_flight` to `Error.code` enum. See SEP #120.
 - **2025-09-29**: Initial draft. Errors changed to **flat object** (no envelope). Tightened allowance and card display requirements.

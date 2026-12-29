@@ -479,6 +479,7 @@ components:
                 type: invalid_request
                 code: idempotency_in_flight
                 message: A request with this Idempotency-Key is currently being processed
+                retry_after: 1
     IdempotencyConflict:
       description: Idempotency payload mismatch
       content:
@@ -3419,6 +3420,10 @@ components:
         param:
           type: string
           description: RFC 9535 JSONPath (optional)
+        retry_after:
+          type: integer
+          minimum: 0
+          description: Seconds the client should wait before retrying. Carries the same value as the Retry-After header, for transports that have no HTTP headers, such as the MCP binding. Servers SHOULD include it whenever they send Retry-After.
       required:
         - type
         - code

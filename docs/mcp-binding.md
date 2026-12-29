@@ -151,8 +151,10 @@ is returned as-is:
 ## Error Handling
 
 REST error responses (4xx, 5xx) map to JSON-RPC `error` objects. ACP's `Error`
-schema (`type`, `code`, `message`, `param`) is placed in the JSON-RPC error's
-`data` field:
+schema (`type`, `code`, `message`, `param`, `retry_after`) is placed in the
+JSON-RPC error's `data` field. MCP has no response headers, so a server that would
+send `Retry-After` over REST puts the same number of seconds in
+`data.retry_after`, and the client waits that long before retrying:
 
 ```json
 {
@@ -170,6 +172,32 @@ schema (`type`, `code`, `message`, `param`) is placed in the JSON-RPC error's
   }
 }
 ```
+
+The same JSON-RPC code can also indicate that an earlier checkout request is
+still in flight.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+    "code": -32000,
+    "message": "A request with this Idempotency-Key is currently being processed",
+    "data": {
+      "type": "invalid_request",
+      "code": "idempotency_in_flight",
+      "message": "A request with this Idempotency-Key is currently being processed",
+      "retry_after": 1
+    }
+  }
+}
+```
+
+Here, `data.code` is `idempotency_in_flight`. If the SDK or agent retries the
+mutation, it waits at least one second and reuses the original
+`meta.idempotency_key` with an equivalent request. If `data.code` is
+`idempotency_conflict`, the client stops retrying the conflicting request
+even if `data.retry_after` is present.
 
 All ACP errors use JSON-RPC error code `-32000` (server error) uniformly. The
 useful error semantics are in ACP's `Error` object in `data` -- consumers
