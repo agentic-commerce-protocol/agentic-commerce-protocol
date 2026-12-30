@@ -155,6 +155,10 @@ Returns the full authoritative session state.
 Body includes `payment_data` (e.g., delegated token + optional billing address) and optional `buyer`, and conditional `authentication_result`. 
 Response **MUST** include `status: completed` and an `order` with `id`, `checkout_session_id`, and `permalink_url`.
 
+If a client calls `POST .../complete` while `session.status` is `canceled`:
+- Server MUST NOT create an order, and MUST return a 4XX error. This also holds for a request that was sent before the cancel and arrives after it.
+- Server SHOULD set type to `invalid_request` and code to `session_canceled`.
+
 Authentication flows and additional fields:
 - Server MUST set `session.status` to `authentication_required` when authentication (e.g., 3DS) is required.
 - When status is `authentication_required`, the client MUST attempt authentication using the provided metadata and MUST return the `authentication_result` in the `POST /complete` request body, regardless of the authentication outcome.
@@ -166,6 +170,14 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 ### 4.5 Cancel Session
 
 `POST /checkout_sessions/{checkout_session_id}/cancel` → **200 OK** when canceled, **405** if already `completed` or `canceled`.
+
+For an agent these two are opposites. To tell them apart in the body of the **405**, server SHOULD set type to `invalid_request` and code to:
+- `session_completed` when the session was completed. An order exists.
+- `session_canceled` when the session was canceled before. There is no order, and there will be none.
+
+A client that receives a **405** with any other code SHOULD retrieve the session (§4.3) and read `status`.
+
+Until a client has read one of these codes or the `status` of the session, the outcome of the cancel is unknown. It SHOULD NOT tell the buyer that the purchase was canceled or that a refund is due. `session_completed` says that an order exists. It says nothing about a refund.
 
 ---
 

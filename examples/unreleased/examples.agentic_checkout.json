@@ -1258,6 +1258,16 @@
     "message": "The item ID 'invalid_item' does not exist.",
     "param": "$.line_items[0].item.id"
   },
+  "error_405_session_completed": {
+    "type": "invalid_request",
+    "code": "session_completed",
+    "message": "The session was already completed"
+  },
+  "error_405_session_canceled": {
+    "type": "invalid_request",
+    "code": "session_canceled",
+    "message": "The session was already canceled"
+  },
   "checkout_session_with_out_of_stock": {
     "id": "checkout_session_oos_001",
     "protocol": {
