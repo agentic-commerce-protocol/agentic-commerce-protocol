@@ -177,6 +177,8 @@ For an agent these two are opposites. To tell them apart in the body of the **40
 
 A client that receives a **405** with any other code SHOULD retrieve the session (§4.3) and read `status`.
 
+Until a client has read one of these codes or the `status` of the session, the outcome of the cancel is unknown. It SHOULD NOT tell the buyer that the purchase was canceled or that a refund is due. `session_completed` says that an order exists. It says nothing about a refund.
+
 ---
 
 ## 5. Data Model (authoritative extract)
