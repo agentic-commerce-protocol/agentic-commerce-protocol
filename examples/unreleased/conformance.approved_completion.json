@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7j, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key. line_item_fields[i] holds fields of line_items[i] other than [id, quantity, total]. Case 8a pins the refusal record of §6.9. Cases 1c, 1d, 2d, 3d to 3f, 7k to 7n and 8b to 8d pin rules a seller could leave out and still pass the other cases. Where a session names no currency it is usd. first.mandate_expires_at is the expiry of a mandate the approval rests on. expect.session is what the 409 carries as the current session; expect.snapshot is the approved snapshot retained under §6.9; expect.level SHOULD marks a case that pins a SHOULD. Cases 2e, 3g, 3h, 4f and 7o to 7v pin further rules a seller could leave out and still pass the other cases; 7w pins that a refused complete leaves the hold in place. expect.authentication_metadata included means the answer carries it; expect.code_not is a code the refusal must not carry. In 7w, refused is a complete between first and complete, refused as given. Cases 2f, 2g and 7x pin that a refused or declined complete keeps none of the updates it carries, and that a decline after the authentication ends the hold.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7j, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key. line_item_fields[i] holds fields of line_items[i] other than [id, quantity, total]. Case 8a pins the refusal record of §6.9. Cases 1c, 1d, 2d, 3d to 3f, 7k to 7n and 8b to 8d pin rules a seller could leave out and still pass the other cases. Where a session names no currency it is usd. first.mandate_expires_at is the expiry of a mandate the approval rests on. expect.session is what the 409 carries as the current session; expect.snapshot is the approved snapshot retained under §6.9; expect.level SHOULD marks a case that pins a SHOULD. Cases 2e, 3g, 3h, 4f and 7o to 7v pin further rules a seller could leave out and still pass the other cases; 7w pins that a refused complete leaves the hold in place. expect.authentication_metadata included means the answer carries it; expect.code_not is a code the refusal must not carry. In 7w, refused is a complete between first and complete, refused as given. Cases 2f, 2g and 7x pin that a refused or declined complete keeps none of the updates it carries, and that a decline after the authentication ends the hold. Cases 5g and 5h pin that the digest does not bind where each line goes, and that expected_revision does.",
   "line_items_hash_input": [
     [
       "cap",
@@ -1286,6 +1286,149 @@
       "expect": {
         "refused_by": "not approved_purchase",
         "note": "5a without expected_revision. approved_purchase binds money only and still matches, so it does not refuse this: with a money-only digest the seller charges 3490. A seller that also binds the terms elsewhere MAY refuse it; the floor is that approved_purchase alone does not."
+      }
+    },
+    {
+      "id": "5g-same-total-destinations-swapped",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ],
+          [
+            "mug",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 6490,
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "cap"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "mug"
+            ]
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "mug"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "cap"
+            ]
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 6490,
+          "currency": "usd",
+          "line_items_hash": "717bcb1ba1d4634cce24519fdf3c688a301596fcbcf0bcacddc92bfa7b7bb680"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "two lines at the same price swap destinations: amount and line_items_hash are unchanged, so the digest still matches; which items each option covers is buyer-visible, so revision changes and expected_revision refuses it (§4.4.1)"
+      }
+    },
+    {
+      "id": "5h-destinations-swapped-without-expected-revision",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ],
+          [
+            "mug",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 6490,
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "cap"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "mug"
+            ]
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "mug"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "cap"
+            ]
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 6490,
+          "currency": "usd",
+          "line_items_hash": "717bcb1ba1d4634cce24519fdf3c688a301596fcbcf0bcacddc92bfa7b7bb680"
+        }
+      },
+      "expect": {
+        "refused_by": "not approved_purchase",
+        "note": "5g without expected_revision: approved_purchase binds the amount and each line's id, quantity and total, not where each line goes, so it does not refuse this (as in 5f)"
       }
     },
     {
