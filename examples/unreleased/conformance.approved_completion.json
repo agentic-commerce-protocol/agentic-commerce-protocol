@@ -73,7 +73,6 @@
     },
     {
       "id": "1c-approved-in-another-currency",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -106,7 +105,6 @@
     },
     {
       "id": "1d-total-went-down-after-approval",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -242,7 +240,6 @@
     },
     {
       "id": "2d-complete-carries-address-change",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -568,7 +565,6 @@
     },
     {
       "id": "3d-recorded-409-after-total-moves-back",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -614,7 +610,6 @@
     },
     {
       "id": "3e-same-key-only-digest-differs",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -656,7 +651,6 @@
     },
     {
       "id": "3f-same-key-only-revision-differs",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1963,7 +1957,6 @@
     },
     {
       "id": "7k-3ds-unchanged-update-keeps-hold",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2015,7 +2008,6 @@
     },
     {
       "id": "7l-3ds-hold-ends-at-mandate-expiry",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2063,7 +2055,6 @@
     },
     {
       "id": "7m-3ds-checks-run-on-second-complete",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2111,7 +2102,6 @@
     },
     {
       "id": "7n-3ds-new-credential-without-result-while-held",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2741,7 +2731,6 @@
     },
     {
       "id": "8b-session-changed-refusal-is-recorded",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2796,7 +2785,6 @@
     },
     {
       "id": "8c-session-changed-returns-current-session",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -2837,7 +2825,6 @@
     },
     {
       "id": "8d-approved-snapshot-is-kept",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
