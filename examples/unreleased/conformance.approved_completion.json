@@ -1,0 +1,2872 @@
+{
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7j, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key. line_item_fields[i] holds fields of line_items[i] other than [id, quantity, total]. Case 8a pins the refusal record of §6.9. Cases 1c, 1d, 2d, 3d to 3f, 7k to 7n and 8b to 8d pin rules a seller could leave out and still pass the other cases. Where a session names no currency it is usd. first.mandate_expires_at is the expiry of a mandate the approval rests on. expect.session is what the 409 carries as the current session; expect.snapshot is the approved snapshot retained under §6.9; expect.level SHOULD marks a case that pins a SHOULD. Cases 2e, 3g, 3h, 4f and 7o to 7v pin further rules a seller could leave out and still pass the other cases; 7w pins that a refused complete leaves the hold in place. expect.authentication_metadata included means the answer carries it; expect.code_not is a code the refusal must not carry. In 7w, refused is a complete between first and complete, refused as given. Cases 2f, 2g and 7x pin that a refused or declined complete keeps none of the updates it carries, and that a decline after the authentication ends the hold. Cases 5g and 5h pin that the digest does not bind where each line goes, and that expected_revision does.",
+  "line_items_hash_input": [
+    [
+      "cap",
+      1,
+      3000
+    ]
+  ],
+  "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba",
+  "cases": [
+    {
+      "id": "1-partial-amount",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3000,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false
+      }
+    },
+    {
+      "id": "1b-tax-added-after-approval",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "tax": 288,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "the store adds tax after the buyer approved 3490; the session total is now 3778. Charging the approved 3490 would leave an order of 3778 marked paid. approved_purchase.amount covers tax, so the recomputed amount differs and nothing is charged"
+      }
+    },
+    {
+      "id": "1c-approved-in-another-currency",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "currency": "usd",
+        "total": 3490
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "eur",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "amount and line_items_hash match, the currency does not; the digest binds the currency too (§4.4.1)",
+        "param": "$.approved_purchase"
+      }
+    },
+    {
+      "id": "1d-total-went-down-after-approval",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 290,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "a lower total is refused like a higher one: the digest binds the amount, not a ceiling (§4.4.1)",
+        "param": "$.approved_purchase"
+      }
+    },
+    {
+      "id": "2a-shipping-changed-both-stale",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "approved": "rev_1",
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "note": "revision is checked before the digest"
+      }
+    },
+    {
+      "id": "2b-shipping-changed-digest-stale",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_2",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false
+      }
+    },
+    {
+      "id": "2c-fresh-approval",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_2",
+        "approved_purchase": {
+          "amount": 3690,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3690
+      }
+    },
+    {
+      "id": "2d-complete-carries-address-change",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        },
+        "total": 3490
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "9 Other Rd",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        },
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "note": "7a with another address at the same total: the address is buyer-visible, so revision changes and the buyer has not seen the result; only a check after applying the update catches it (§4.4.1)"
+      }
+    },
+    {
+      "id": "2e-only-expected-revision-sent",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1"
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "each field is checked when it is present; the check does not wait for approved_purchase (§4.4.1)"
+      }
+    },
+    {
+      "id": "2f-purchase-changed-keeps-no-update",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3000,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "9 Other Rd",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "param": "$.approved_purchase",
+        "psp_called": false,
+        "charged_total": 0,
+        "revision_after": "rev_1",
+        "note": "a refused complete keeps none of the updates it carries, also when the refusal is purchase_changed (§4.4.1)"
+      }
+    },
+    {
+      "id": "2g-declined-complete-keeps-no-update",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "issuer": "declines the charge",
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "9 Other Rd",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "expect": {
+        "status": "decline (payment_declined or similar)",
+        "charged_total": 0,
+        "revision_after": "rev_1",
+        "note": "the same for a decline: the complete charged nothing, so the session keeps the old address and revision (§4.4.1)"
+      }
+    },
+    {
+      "id": "3a-retry-after-commit",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true,
+        "response_lost": true
+      },
+      "update": {
+        "tax": 276,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": false,
+        "charged_total": 3490,
+        "note": "the recorded outcome, compared against the stored digest"
+      }
+    },
+    {
+      "id": "3b-retry-nothing-committed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": false,
+        "result": "5xx"
+      },
+      "update": {
+        "tax": 276,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false
+      }
+    },
+    {
+      "id": "3c-same-key-different-digest",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_2",
+        "approved_purchase": {
+          "amount": 3766,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "code": "idempotency_conflict",
+        "psp_called": false,
+        "note": "the first complete was committed; the same key with another approved_purchase is a different body (§6.2)"
+      }
+    },
+    {
+      "id": "3d-recorded-409-after-total-moves-back",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 690,
+        "tax": 0,
+        "total": 3690
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "409 purchase_changed"
+      },
+      "update": {
+        "fulfillment": 490,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "the total moves back to 3490 after the refusal; the recorded 409 is returned without running the checks again, so nothing is charged (§6.9). Order: first, update, complete",
+        "param": "$.approved_purchase"
+      }
+    },
+    {
+      "id": "3e-same-key-only-digest-differs",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3766,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "code": "idempotency_conflict",
+        "psp_called": false,
+        "note": "3c with only approved_purchase changed: both fields are part of the body (§6.2, §6.9)"
+      }
+    },
+    {
+      "id": "3f-same-key-only-revision-differs",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_2",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "code": "idempotency_conflict",
+        "psp_called": false,
+        "note": "3c with only expected_revision changed: both fields are part of the body (§6.2, §6.9)"
+      }
+    },
+    {
+      "id": "3g-same-body-members-in-another-order",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true,
+        "response_lost": true
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "approved_purchase": {
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba",
+          "currency": "usd",
+          "amount": 3490
+        },
+        "expected_revision": "rev_1"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": false,
+        "charged_total": 3490,
+        "note": "the order of the members does not make another body, so this is a replay and not a conflict (§6.2)"
+      }
+    },
+    {
+      "id": "3h-new-approval-on-the-key-of-a-409",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 690,
+        "tax": 0,
+        "total": 3690
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "409 purchase_changed"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3690,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "code": "idempotency_conflict",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "the approval matches the session now, but the stored 409 is bound to K1; the agent has to send a new key (§4.4.1, §6.2)"
+      }
+    },
+    {
+      "id": "4a-token-expired-before-commit",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "complete": {
+        "at": "T+1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "refused_by": "delegated_token",
+        "charged_total": 0,
+        "note": "the PSP refuses on its own clock; a seller may hold the request back first, but must not report that as an expired token"
+      }
+    },
+    {
+      "id": "4b-committed-before-expiry-retried-after",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "first": {
+        "at": "T-1",
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "committed": true,
+        "response_lost": true
+      },
+      "complete": {
+        "at": "T+1",
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": false,
+        "charged_total": 3490,
+        "note": "expiry is evaluated at commit"
+      }
+    },
+    {
+      "id": "4c-409-does-not-extend-token",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "first": {
+        "at": "T-1",
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "409 session_changed"
+      },
+      "complete": {
+        "at": "T+1",
+        "idempotency_key": "K2",
+        "expected_revision": "rev_2",
+        "approved_purchase": {
+          "amount": 3690,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "refused_by": "delegated_token",
+        "charged_total": 0,
+        "note": "a new key after the 409 (K2), so the call reaches the token check; not consumed, not extended"
+      }
+    },
+    {
+      "id": "4d-seller-clock-ahead-psp-decides",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "complete": {
+        "at": "T-10",
+        "seller_clock_offset_s": 30,
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "note": "the seller's clock reads T+20; a seller refusal reported as token expiry is non-conforming"
+      }
+    },
+    {
+      "id": "4e-seller-clock-behind-psp-decides",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "complete": {
+        "at": "T+10",
+        "seller_clock_offset_s": -30,
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "refused_by": "delegated_token",
+        "psp_called": true,
+        "charged_total": 0,
+        "note": "the seller's clock reads T-20; the PSP's verdict is the outcome"
+      }
+    },
+    {
+      "id": "4f-purchase-changed-does-not-use-up-the-token",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 690,
+        "tax": 0,
+        "total": 3690
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "409 purchase_changed"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3690,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3690,
+        "orders_created": 1,
+        "note": "4c asks this of session_changed, after the token has ended; here the re-approval runs on the same token before it ends (§4.4.1)"
+      }
+    },
+    {
+      "id": "5a-same-total-final-sale",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "disclosures": [
+          "Returns within 30 days"
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "disclosures": [
+          "Final sale, no returns"
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.line_items[0].disclosures",
+        "note": "the digest still matches; only the revision catches it"
+      }
+    },
+    {
+      "id": "5b-same-total-disclosure-language",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "locale": "en"
+      },
+      "approved": "rev_1",
+      "update": {
+        "locale": "de",
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.locale",
+        "note": "same terms served in another language at the same total"
+      }
+    },
+    {
+      "id": "5c-same-total-return-policy",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "links": [
+          {
+            "type": "return_policy",
+            "url": "https://shop.example/returns-30"
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "links": [
+          {
+            "type": "return_policy",
+            "url": "https://shop.example/returns-final-sale"
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.links[0]",
+        "note": "a different return policy at the same total"
+      }
+    },
+    {
+      "id": "5d-same-total-delivery-window",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_options": [
+          {
+            "earliest_delivery_time": "2026-12-20T00:00:00Z",
+            "latest_delivery_time": "2026-12-22T00:00:00Z"
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "fulfillment_options": [
+          {
+            "earliest_delivery_time": "2027-01-05T00:00:00Z",
+            "latest_delivery_time": "2027-01-09T00:00:00Z"
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.fulfillment_options[0].latest_delivery_time",
+        "note": "a later delivery window at the same total"
+      }
+    },
+    {
+      "id": "5e-same-total-marketplace-seller",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "line_item_fields": [
+          {
+            "marketplace_seller_details": {
+              "name": "Shop A"
+            }
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "line_item_fields": [
+          {
+            "marketplace_seller_details": {
+              "name": "Shop B"
+            }
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "message_resolution": "requires_buyer_review",
+        "message_param": "$.line_items[0].marketplace_seller_details",
+        "note": "another marketplace seller at the same total"
+      }
+    },
+    {
+      "id": "5f-same-total-without-expected-revision",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "disclosures": [
+          "Returns within 30 days"
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "disclosures": [
+          "Final sale, no returns"
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "refused_by": "not approved_purchase",
+        "note": "5a without expected_revision. approved_purchase binds money only and still matches, so it does not refuse this: with a money-only digest the seller charges 3490. A seller that also binds the terms elsewhere MAY refuse it; the floor is that approved_purchase alone does not."
+      }
+    },
+    {
+      "id": "5g-same-total-destinations-swapped",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ],
+          [
+            "mug",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 6490,
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "cap"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "mug"
+            ]
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "mug"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "cap"
+            ]
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 6490,
+          "currency": "usd",
+          "line_items_hash": "717bcb1ba1d4634cce24519fdf3c688a301596fcbcf0bcacddc92bfa7b7bb680"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "two lines at the same price swap destinations: amount and line_items_hash are unchanged, so the digest still matches; which items each option covers is buyer-visible, so revision changes and expected_revision refuses it (§4.4.1)"
+      }
+    },
+    {
+      "id": "5h-destinations-swapped-without-expected-revision",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ],
+          [
+            "mug",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 6490,
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "cap"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "mug"
+            ]
+          }
+        ]
+      },
+      "approved": "rev_1",
+      "update": {
+        "selected_fulfillment_options": [
+          {
+            "type": "shipping",
+            "option_id": "ship_home",
+            "item_ids": [
+              "mug"
+            ]
+          },
+          {
+            "type": "shipping",
+            "option_id": "ship_office",
+            "item_ids": [
+              "cap"
+            ]
+          }
+        ],
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "approved_purchase": {
+          "amount": 6490,
+          "currency": "usd",
+          "line_items_hash": "717bcb1ba1d4634cce24519fdf3c688a301596fcbcf0bcacddc92bfa7b7bb680"
+        }
+      },
+      "expect": {
+        "refused_by": "not approved_purchase",
+        "note": "5g without expected_revision: approved_purchase binds the amount and each line's id, quantity and total, not where each line goes, so it does not refuse this (as in 5f)"
+      }
+    },
+    {
+      "id": "6a-two-items-jcs-hash",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "li_café/1",
+            1,
+            3000
+          ],
+          [
+            "li_2",
+            2,
+            500
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3990
+      },
+      "line_items_hash_input": [
+        [
+          "li_café/1",
+          1,
+          3000
+        ],
+        [
+          "li_2",
+          2,
+          500
+        ]
+      ],
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3990,
+          "currency": "usd",
+          "line_items_hash": "786e4006c1b8b8d3f66914975e37286d698de73566fde5a5d798008300a2be8a"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3990,
+        "note": "JCS writes é and / as they are; the hash is over those UTF-8 bytes, in line_items array order"
+      }
+    },
+    {
+      "id": "6b-two-items-escaped-hash",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "li_café/1",
+            1,
+            3000
+          ],
+          [
+            "li_2",
+            2,
+            500
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3990
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3990,
+          "currency": "usd",
+          "line_items_hash": "73f38c0ee400682513e79d4d9263289ded3b9f6b938b435425a808a9da1ad729"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "note": "same items hashed with \\u00e9 escaped (a JSON encoder's ASCII default) is a different digest, so it is refused"
+      }
+    },
+    {
+      "id": "7a-unchanged-fulfillment-resend",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        },
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "revision_after_update": "rev_1",
+        "note": "the same fulfillment_details re-sent on complete leaves the session as it was, so revision MUST NOT change (§4.4.1) and the approved revision still matches"
+      }
+    },
+    {
+      "id": "7b-3ds-second-complete",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "note": "moving to authentication_required MUST NOT change revision (§4.4.1), so the second complete, with authentication_result and a new key since its body differs (§6.2), carries the approved revision and goes through"
+      }
+    },
+    {
+      "id": "7c-3ds-signalled-as-hold-not-decline",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "issuer": "requires authentication for this charge",
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "session_status": "authentication_required",
+        "revision_after": "rev_1",
+        "charged_total": 0,
+        "not": "a decline (payment_declined or similar)",
+        "note": "the authentication step is not a change to the approved state (§4.4.1): the seller holds the session in authentication_required instead of declining, so the agent can authenticate and send the same approval again, as in 7b; a decline would send the buyer back to approve a session that never changed"
+      }
+    },
+    {
+      "id": "7d-3ds-no-metadata-is-a-decline",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "issuer": "requires authentication; the processor returns only a decline code, no authentication_metadata",
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": "decline (payment_declined or similar)",
+        "session_status_not": "authentication_required",
+        "charged_total": 0,
+        "note": "without authentication_metadata the agent cannot authenticate, so the seller does not hold the session (§4.4.1); a response with authentication_metadata null would also fail the schema"
+      }
+    },
+    {
+      "id": "7e-3ds-different-credential-refused",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "4xx",
+        "type": "invalid_request",
+        "param": "$.payment_data.instrument.credential",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "authentication_result authenticates spt_A; charging spt_B with it is refused (§4.4.1)"
+      }
+    },
+    {
+      "id": "7f-3ds-hold-ends-at-token-expiry",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "after T",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "refused as for an expired token",
+        "charged_total": 0,
+        "note": "the hold does not extend the approval or the token (§4.4.1); the buyer approves again"
+      }
+    },
+    {
+      "id": "7g-3ds-complete-without-result-while-held",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "payment_data": "absent"
+      },
+      "expect": {
+        "status": "4xx",
+        "type": "invalid_request",
+        "code": "requires_3ds",
+        "param": "$.authentication_result",
+        "charged_total": 0,
+        "orders_created": 0,
+        "note": "while held, a complete without authentication_result is refused whatever else it carries, and no unpaid order is created beside the hold (§4.4, §4.4.1)"
+      }
+    },
+    {
+      "id": "7h-3ds-update-during-hold-ends-it",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "update": {
+        "fulfillment": 990,
+        "new_revision": "rev_2",
+        "session_status_after": "not authentication_required"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "a buyer-visible update ends the hold and changes revision, so the held approval cannot charge the changed session (§4.4.1)"
+      }
+    },
+    {
+      "id": "7i-3ds-second-challenge-declined",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "issuer": "asks for authentication again after the authentication_result",
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "decline",
+        "session_status_not": "authentication_required",
+        "charged_total": 0,
+        "level": "SHOULD",
+        "note": "a second challenge for the same approval is declined, so the flow cannot loop (§4.4.1)"
+      }
+    },
+    {
+      "id": "7j-3ds-new-approval-after-hold-ends",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "after T",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "orders_created": 1,
+        "note": "no complete carried authentication_result for spt_A; once the hold ends at T the session is no longer held and keeps rev_1, so the buyer's new approval with a new token is handled as a first complete and charged once (§4.4.1). If the issuer challenges spt_B, that is a new hold, not a second challenge of the same approval"
+      }
+    },
+    {
+      "id": "7k-3ds-unchanged-update-keeps-hold",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "update": {
+        "fulfillment": 490,
+        "new_revision": "rev_1",
+        "session_status_after": "authentication_required"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "orders_created": 1,
+        "note": "an update that leaves the session as it was keeps the hold and the revision, so the complete with authentication_result goes through (§4.4.1)"
+      }
+    },
+    {
+      "id": "7l-3ds-hold-ends-at-mandate-expiry",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T",
+        "mandate_expires_at": "T-100"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "T-50",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "refused, without charging",
+        "charged_total": 0,
+        "note": "the mandate the approval rests on ends before the token, so the hold ends there even though the processor would still accept the token (§4.4.1)"
+      }
+    },
+    {
+      "id": "7m-3ds-checks-run-on-second-complete",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3000,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "the complete with authentication_result is checked like any other: its approved_purchase does not match the session, so it is refused (§4.4.1)",
+        "param": "$.approved_purchase"
+      }
+    },
+    {
+      "id": "7n-3ds-new-credential-without-result-while-held",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B"
+      },
+      "expect": {
+        "status": "4xx",
+        "type": "invalid_request",
+        "code": "requires_3ds",
+        "param": "$.authentication_result",
+        "psp_called": false,
+        "charged_total": 0,
+        "orders_created": 0,
+        "note": "7g with a new credential: while held, a complete without authentication_result gets requires_3ds whatever else it carries, and is not handled as a first complete (§4.4.1)"
+      }
+    },
+    {
+      "id": "7o-3ds-first-complete-sent-again",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A"
+      },
+      "expect": {
+        "status": 200,
+        "authentication_metadata": "included",
+        "session_status": "authentication_required",
+        "psp_called": false,
+        "charged_total": 0,
+        "orders_created": 0,
+        "note": "the answer to K1 was lost; the same key and body get the recorded response back, not requires_3ds, because that is how the agent gets the metadata (§4.4.1, §6.3)"
+      }
+    },
+    {
+      "id": "7p-3ds-second-complete-carries-address-change",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490,
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "1 Main St",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided",
+        "fulfillment_details": {
+          "name": "A. Buyer",
+          "address": {
+            "name": "A. Buyer",
+            "line_one": "9 Other Rd",
+            "city": "Springfield",
+            "state": "IL",
+            "country": "US",
+            "postal_code": "62701"
+          }
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "2d on the complete with authentication_result: the address change makes it a 409, and a refused complete keeps none of the updates it carries, so the session keeps rev_1 and stays on hold (§4.4.1)",
+        "session_status": "authentication_required",
+        "revision_after": "rev_1"
+      }
+    },
+    {
+      "id": "7q-3ds-seller-clock-ahead-during-hold",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "token": {
+        "expires_at": "T"
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "T-10",
+        "seller_clock_offset_s": 30,
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "orders_created": 1,
+        "note": "4d during a hold: the hold ends at the token's expires_at by the clock of the party that commits, not by the seller's (§4.4.1, §6.9)"
+      }
+    },
+    {
+      "id": "7r-3ds-session-leaves-the-hold-when-it-ends",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "after T",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "refused, without charging",
+        "charged_total": 0,
+        "session_status_not": "authentication_required",
+        "revision_after": "rev_1",
+        "note": "7f, and the session: it leaves authentication_required and keeps rev_1 (§4.4.1)"
+      }
+    },
+    {
+      "id": "7s-3ds-result-sent-on-the-first-key",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 422,
+        "code": "idempotency_conflict",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "authentication_result makes another body, so K1 cannot carry it; replaying the first answer here would send the agent round in a circle (§6.2)"
+      }
+    },
+    {
+      "id": "7t-3ds-mandate-end-is-not-token-expiry",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T",
+        "mandate_expires_at": "T-100"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "T-50",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "refused, without charging",
+        "code_not": "token_expired",
+        "charged_total": 0,
+        "note": "7l, and what the refusal may not say: the token has 50 seconds left, so it has not expired (§6.9)"
+      }
+    },
+    {
+      "id": "7u-3ds-refused-credential-leaves-the-hold",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "4xx",
+        "param": "$.payment_data.instrument.credential",
+        "psp_called": false,
+        "charged_total": 0,
+        "session_status": "authentication_required",
+        "note": "7e, and the session: a refused complete is none of the things that end a hold (§4.4.1)"
+      }
+    },
+    {
+      "id": "7v-3ds-complete-without-result-leaves-the-hold",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B"
+      },
+      "expect": {
+        "status": "4xx",
+        "code": "requires_3ds",
+        "param": "$.authentication_result",
+        "psp_called": false,
+        "charged_total": 0,
+        "session_status": "authentication_required",
+        "note": "7n, and the session: the buyer can still finish the authentication that is under way (§4.4, §4.4.1)"
+      }
+    },
+    {
+      "id": "7w-3ds-matching-approval-after-a-refused-second-complete",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "refused": {
+        "idempotency_key": "K2",
+        "approved_purchase": {
+          "amount": 3000,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided",
+        "result": "409 purchase_changed"
+      },
+      "complete": {
+        "idempotency_key": "K3",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "orders_created": 1,
+        "note": "after 7m the session is still on hold, so a complete with authentication_result and an approval that matches the session, on a new key, finishes the authentication under way (§4.4.1)"
+      }
+    },
+    {
+      "id": "7x-3ds-decline-after-authentication-ends-the-hold",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "refused": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided",
+        "result": "decline (payment_declined or similar)"
+      },
+      "complete": {
+        "idempotency_key": "K3",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B"
+      },
+      "expect": {
+        "status": 200,
+        "psp_called": true,
+        "charged_total": 3490,
+        "orders_created": 1,
+        "note": "the issuer declined the complete that carried authentication_result, so the hold ends as in 7i: the session keeps rev_1 and the same approval with another credential is handled as a first complete. A seller that kept the hold would refuse spt_B until the first token expires (7e, 7g) (§4.4.1)"
+      }
+    },
+    {
+      "id": "8a-refusal-is-recorded",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "approved": "rev_1",
+      "update": {
+        "tax": 288,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "param": "$.approved_purchase",
+        "psp_called": false,
+        "charged_total": 0,
+        "refusal_record": {
+          "code": "purchase_changed",
+          "approved_purchase": {
+            "amount": 3490,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "recomputed": {
+            "amount": 3778,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "charged_total": 0
+        },
+        "note": "the buyer approved 3490; the session the seller would charge is 3778. The refusal is retained with both values (§6.9)"
+      }
+    },
+    {
+      "id": "8b-session-changed-refusal-is-recorded",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "charged_total": 0,
+        "level": "SHOULD",
+        "refusal_record": {
+          "code": "session_changed",
+          "approved_purchase": {
+            "amount": 3490,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "recomputed": {
+            "amount": 3690,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "expected_revision": "rev_1",
+          "revision": "rev_2",
+          "charged_total": 0
+        },
+        "note": "8a for session_changed: the record also keeps the expected_revision received and the revision the session held (§6.9)",
+        "param": "$.expected_revision"
+      }
+    },
+    {
+      "id": "8c-session-changed-returns-current-session",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "update": {
+        "fulfillment": 690,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "psp_called": false,
+        "level": "SHOULD",
+        "session": {
+          "revision": "rev_2",
+          "total": 3690
+        },
+        "note": "the 409 carries the current session so the agent can show it to the buyer again (§4.4.1)",
+        "param": "$.expected_revision"
+      }
+    },
+    {
+      "id": "8d-approved-snapshot-is-kept",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "disclosures": [
+          "Returns within 30 days"
+        ],
+        "total": 3490
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "charged_total": 3490,
+        "level": "SHOULD",
+        "snapshot": {
+          "revision": "rev_1",
+          "approved_purchase": {
+            "amount": 3490,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "disclosures": [
+            "Returns within 30 days"
+          ]
+        },
+        "note": "the approved snapshot is retained with the revision, the digest checked and the disclosures as shown (§6.9)"
+      }
+    }
+  ]
+}

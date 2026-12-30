@@ -661,6 +661,10 @@
             }
           ],
           "description": "Extensions supported by the party. Requests: array of extension identifiers. Responses: array of extension declaration objects."
+        },
+        "session_revision": {
+          "type": "boolean",
+          "description": "Seller response: true when the seller supports completion against an approved session (revision on every session, and enforcement of expected_revision and approved_purchase on complete). Agents MUST NOT rely on that enforcement unless the seller advertises it."
         }
       },
       "example": {
@@ -3234,6 +3238,10 @@
           "type": "string",
           "description": "Unique identifier for the checkout session"
         },
+        "revision": {
+          "type": "string",
+          "description": "Opaque revision of the session state. Sellers that advertise capabilities.session_revision MUST include it in every checkout session response and MUST change it whenever any buyer-visible part of the session changes. That includes changes that move no amount: line_items[].disclosures, marketplace_seller_details, the selected fulfillment option's delivery window, links[] shown to the buyer such as return_policy, and the language the terms are shown in. Agents MUST treat it as opaque and MUST NOT construct one."
+        },
         "protocol": {
           "$ref": "#/$defs/ProtocolVersion",
           "description": "Protocol version metadata"
@@ -3701,6 +3709,15 @@
           "type": "string",
           "maxLength": 5000,
           "description": "Optional customer/order notes (delivery instructions, gift message)."
+        },
+        "expected_revision": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Revision of the session state the buyer approved. When present, the seller MUST NOT charge or create an order unless the session's current revision equals it after applying every update carried in this request (for example fulfillment_details); otherwise it responds 409 session_changed."
+        },
+        "approved_purchase": {
+          "$ref": "#/$defs/ApprovedPurchase",
+          "description": "What the buyer approved, recomputed and checked by the seller before charging. A mismatch is refused with 409 purchase_changed. Where the buyer's consent is captured outside the agent (a mandate amount, a human confirmation step), the agent MUST populate it from that consent, not from a total it computed itself."
         }
       },
       "required": [
@@ -3758,6 +3775,171 @@
         "reason_code": "buyer_initiated",
         "trace_summary": "Customer requested to complete checkout",
         "metadata": {}
+      }
+    },
+    "ApprovedPurchase": {
+      "description": "Digest of the purchase the buyer approved, carried on complete. It binds the amount, the currency and [id, quantity, total] per line item, and nothing else: a match is not evidence that any other term (disclosures, return policy, seller of record, delivery window) is unchanged. That is what expected_revision is for.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The total the buyer will be charged, in integer minor units, including line items, fulfillment, tax and fees. A partial amount (items only, or before tax) is not allowed."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$",
+          "description": "Lowercase ISO 4217 currency code of amount, as in the session's currency."
+        },
+        "line_items_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 over the UTF-8 bytes of the JSON array [[id, quantity, total], ...] serialized with RFC 8785 (JCS), one entry per element of line_items, in line_items array order. id is line_items[].id, not item.id. total is the amount of the line item's totals entry with type total (line_items[].totals[type=total].amount), in integer minor units; not subtotal."
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "line_items_hash"
+      ],
+      "example": {
+        "amount": 430,
+        "currency": "usd",
+        "line_items_hash": "551609de4eff11865e18ed1794514b6227e1085d274af1f226ef12fc29e61400"
+      }
+    },
+    "SessionChange": {
+      "description": "One change the seller reports in a 409 session_changed, to say what moved. For an amount, from and to are integer minor units; for a change that moves no amount (disclosures, policy text, delivery window, seller), they are the text as shown to the buyer. Informative only: the agent MUST NOT use it to compute or approve an amount.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "What moved, for example fulfillment, tax, a line item id, or the RFC 9535 JSONPath of a field that moves no amount."
+        },
+        "from": {
+          "type": ["integer", "string"],
+          "description": "Previous value: an amount in integer minor units, or the text shown to the buyer for a change that moves no amount."
+        },
+        "to": {
+          "type": ["integer", "string"],
+          "description": "Current value: an amount in integer minor units, or the text shown to the buyer for a change that moves no amount."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Short seller-written reason, suitable to show the buyer."
+        }
+      },
+      "required": [
+        "field",
+        "from",
+        "to"
+      ],
+      "example": {
+        "field": "fulfillment",
+        "from": 100,
+        "to": 500,
+        "reason": "Express shipping selected"
+      }
+    },
+    "ApprovalConflictError": {
+      "description": "409 returned by complete when the session no longer matches what the buyer approved. code session_changed: the current revision differs from expected_revision. code purchase_changed: the recomputed approved_purchase does not match. When both fail, session_changed is returned. Nothing is charged, and the delegated token is neither consumed nor extended.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "invalid_request",
+          "description": "Error type. Always invalid_request."
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "session_changed",
+            "purchase_changed"
+          ],
+          "description": "Which binding failed."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable error message"
+        },
+        "param": {
+          "type": "string",
+          "description": "RFC 9535 JSONPath of the failed binding: $.expected_revision with session_changed, $.approved_purchase with purchase_changed."
+        },
+        "session": {
+          "$ref": "#/$defs/CheckoutSession",
+          "description": "The current session, so the agent can show it to the buyer again. SHOULD be included with session_changed. When the change moves no amount, its messages SHOULD include one with resolution requires_buyer_review and param pointing at the changed field."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SessionChange"
+          },
+          "description": "Optional, informative list of what moved. The buyer re-approves the full current session; approved_purchase is recomputed from that."
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "message",
+        "param"
+      ],
+      "allOf": [
+        {
+          "if": { "properties": { "code": { "const": "session_changed" } } },
+          "then": { "properties": { "param": { "const": "$.expected_revision" } } }
+        },
+        {
+          "if": { "properties": { "code": { "const": "purchase_changed" } } },
+          "then": { "properties": { "param": { "const": "$.approved_purchase" } } }
+        }
+      ],
+      "example": {
+        "type": "invalid_request",
+        "code": "purchase_changed",
+        "message": "The purchase no longer matches what the buyer approved",
+        "param": "$.approved_purchase"
+      }
+    },
+    "IdempotencyInFlightError": {
+      "description": "409 idempotency_in_flight: an Error whose code is idempotency_in_flight. Sent with a Retry-After header.",
+      "type": "object",
+      "properties": {
+        "code": { "const": "idempotency_in_flight" }
+      },
+      "required": ["code"],
+      "allOf": [
+        { "$ref": "#/$defs/Error" },
+        {
+          "type": "object",
+          "description": "Narrows Error to the in-flight code, so a 409 body is matched by its code.",
+          "properties": {
+            "type": { "const": "invalid_request" },
+            "code": { "const": "idempotency_in_flight" }
+          },
+          "required": ["code"]
+        }
+      ],
+      "example": {
+        "type": "invalid_request",
+        "code": "idempotency_in_flight",
+        "message": "A request with this Idempotency-Key is currently being processed"
+      }
+    },
+    "CompleteConflictError": {
+      "description": "Body of a 409 from complete. code idempotency_in_flight: IdempotencyInFlightError, retry later with the same key. code session_changed or purchase_changed: ApprovalConflictError, show the session to the buyer again and send the re-approved complete with a new Idempotency-Key. The MCP binding's error data for complete is validated against this.",
+      "oneOf": [
+        { "$ref": "#/$defs/IdempotencyInFlightError" },
+        { "$ref": "#/$defs/ApprovalConflictError" }
+      ],
+      "example": {
+        "type": "invalid_request",
+        "code": "session_changed",
+        "message": "The session changed after the buyer approved it",
+        "param": "$.expected_revision"
       }
     },
     "CancelSessionRequest": {

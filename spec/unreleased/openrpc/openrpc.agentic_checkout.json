@@ -138,7 +138,7 @@
     {
       "name": "complete_checkout_session",
       "summary": "Complete a checkout session",
-      "description": "Finalize the checkout by applying a payment method. Creates an order and returns completed state on success. Maps to POST /checkout_sessions/{checkout_session_id}/complete.",
+      "description": "Finalize the checkout by applying a payment method. Creates an order and returns completed state on success. Maps to POST /checkout_sessions/{checkout_session_id}/complete. When the seller advertises capabilities.session_revision, payload.expected_revision and payload.approved_purchase bind the completion to the state the buyer approved; a mismatch returns the REST 409 session_changed or purchase_changed error, with nothing charged. Over MCP, the JSON-RPC error's data for a 409 from complete is a CompleteConflictError, which carries ApprovalConflictError for these two codes (see docs/mcp-binding.md).",
       "params": [
         {
           "name": "meta",
