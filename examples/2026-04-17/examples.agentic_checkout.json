@@ -1193,11 +1193,7 @@
     "param": "$.authentication_result"
   },
   "authentication_result_denied_example": {
-    "outcome": "denied",
-    "outcome_details": {
-      "transaction_id": "dsTransId_denied_789",
-      "version": "2.2.0"
-    }
+    "outcome": "denied"
   },
   "authentication_result_frictionless_example": {
     "outcome": "attempt_acknowledged",
